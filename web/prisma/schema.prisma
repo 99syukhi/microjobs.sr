@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                    String             @id @default(cuid())
+  name                  String
+  email                 String             @unique
+  passwordHash          String
+  isAdmin               Boolean            @default(false)
+  isActive              Boolean            @default(true)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  bio                   String?
+  location              String?
+  skills                String[]           @default([])
+  conversationsReceived Conversation[]     @relation("ConversationReceiver")
+  conversationsStarted  Conversation[]     @relation("ConversationStarter")
+  jobs                  Job[]
+  applications          JobApplication[]
+  sentMessages          Message[]
+  sessions              Session[]
+  projectsCreated       Project[]
+  projectMemberships    ProjectMember[]
+  matchProfile          MatchProfile?
+  jobMatches            JobMatch[]
+  aiUsage               AiUsage[]
+  conversationReads     ConversationRead[]
+  profileViews          ProfileView[]      @relation("ViewedProfile")
+  viewedProfiles        ProfileView[]      @relation("ProfileViewer")
+
+  @@index([isActive])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Job {
+  id            String           @id @default(cuid())
+  title         String
+  description   String
+  budget        Int
+  location      String?
+  skills        String[]         @default([])
+  status        JobStatus        @default(OPEN)
+  /// Set when an administrator closes the job, so the owner cannot reopen it.
+  closedByAdmin Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  creatorId     String
+  creator       User             @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  applications  JobApplication[]
+  matches       JobMatch[]
+
+  @@index([creatorId])
+  @@index([status])
+}
+
+model JobApplication {
+  id              String            @id @default(cuid())
+  message         String?
+  status          ApplicationStatus @default(PENDING)
+  decidedAt       DateTime?
+  /// Empty while the job owner has an unread notification about the application.
+  ownerSeenAt     DateTime?
+  /// Empty while the applicant has an unread notification about the decision.
+  applicantSeenAt DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  jobId           String
+  userId          String
+  job             Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation    Conversation?
+
+  @@unique([jobId, userId])
+  @@index([jobId])
+  @@index([userId])
+}
+
+/// A one-to-one conversation has a starter and a receiver. If it also has an
+/// application, it is the chat about that job. A project group chat has only a
+/// project; its members are the owner and everyone who accepted.
+model Conversation {
+  id            String             @id @default(cuid())
+  starterId     String?
+  receiverId    String?
+  projectId     String?            @unique
+  applicationId String?            @unique
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  receiver      User?              @relation("ConversationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  starter       User?              @relation("ConversationStarter", fields: [starterId], references: [id], onDelete: Cascade)
+  project       Project?           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  application   JobApplication?    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  messages      Message[]
+  reads         ConversationRead[]
+
+  @@index([starterId])
+  @@index([receiverId])
+  @@index([updatedAt])
+}
+
+/// How far each person has read a group chat. One-to-one chats use Message.readAt.
+model ConversationRead {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  content        String
+  conversationId String
+  senderId       String
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+model BlacklistedName {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  type        ProjectType
+  status      ProjectStatus @default(ACTIVE)
+  creatorId   String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  creator      User            @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  members      ProjectMember[]
+  conversation Conversation?
+
+  @@index([creatorId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ProjectMember {
+  id          String              @id @default(cuid())
+  projectId   String
+  userId      String
+  role        ProjectMemberRole   @default(MEMBER)
+  status      ProjectMemberStatus @default(PENDING)
+  respondedAt DateTime?
+  /// Empty while the owner has an unread notification about the answer.
+  ownerSeenAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([projectId])
+  @@index([userId])
+  @@index([status])
+}
+
+model ErrorLog {
+  id        String   @id @default(cuid())
+  message   String
+  stack     String?
+  path      String?
+  method    String?
+  createdAt DateTime @default(now())
+}
+
+/// Private AI matching data. Exists only after a user uploads a CV or turns matching on.
+/// The CV file itself is never stored, only the work-related facts read from it.
+model MatchProfile {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  cvFileName    String?
+  cvSummary     String?
+  cvSkills      String[]  @default([])
+  cvExperience  String[]  @default([])
+  cvEducation   String[]  @default([])
+  cvLanguages   String[]  @default([])
+  cvUploadedAt  DateTime?
+  lastMatchedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Saved AI score for one user and one job. The fingerprint identifies the profile
+/// and CV it was based on, so a score is only reused while those stay the same.
+model JobMatch {
+  id            String   @id @default(cuid())
+  userId        String
+  jobId         String
+  score         Int
+  reasonEn      String
+  reasonNl      String
+  matchedSkills String[] @default([])
+  missingSkills String[] @default([])
+  fingerprint   String
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([jobId])
+}
+
+/// One row per AI request, used for daily limits.
+model AiUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  feature   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, feature, createdAt])
+  @@index([createdAt])
+}
+
+/// One row per logged-in visitor per profile per day.
+model ProfileView {
+  id        String   @id @default(cuid())
+  profileId String
+  viewerId  String
+  day       DateTime @db.Date
+  createdAt DateTime @default(now())
+  profile   User     @relation("ViewedProfile", fields: [profileId], references: [id], onDelete: Cascade)
+  viewer    User     @relation("ProfileViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, viewerId, day])
+  @@index([profileId, createdAt])
+  @@index([viewerId])
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ProjectType {
+  COLLABORATION
+  MENTORSHIP
+}
+
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum ProjectMemberRole {
+  MEMBER
+}
+
+enum ProjectMemberStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}

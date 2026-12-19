@@ -4,11 +4,14 @@ import { Search, Users, X } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { TalentCard } from "@/components/talent/TalentCard";
 import { TalentHeader } from "@/components/layout/TalentHeader";
+import { classifyTalentProfilesCached } from "@/lib/ai/spam-cache";
+import { SpamFilterToggle } from "@/components/talent/SpamFilterToggle";
 
 interface TalentPageProps {
   searchParams: Promise<{
     q?: string;
     skill?: string;
+    spam?: string;
   }>;
 }
 
@@ -20,7 +23,56 @@ export default async function TalentPage({
   const query = params.q?.trim() || "";
   const selectedSkill = params.skill?.trim() || "";
 
-  const talent = await prisma.user.findMany({
+  const spamFilterAvailable =
+  process.env.SPAM_FILTER_ENABLED === "true";
+
+  const spamFilterEnabled =
+  spamFilterAvailable && params.spam === "on";
+
+  function talentHref(
+    searchQuery = "",
+    skill = ""
+  ) {
+    const urlParams = new URLSearchParams();
+
+  if (searchQuery) {
+    urlParams.set("q", searchQuery);
+  }
+
+  if (skill) {
+    urlParams.set("skill", skill);
+  }
+
+  if (spamFilterEnabled) {
+    urlParams.set("spam", "on");
+  }
+
+  const search = urlParams.toString();
+
+  return search ? `/talent?${search}` : "/talent";
+}
+
+  const allTalent = await prisma.user.findMany({
+    where: {
+      isActive: true,
+      skills: {
+        isEmpty: false,
+      },
+    },
+    select: {
+      id: true,
+      bio: true,
+      skills: true,
+    },
+  });
+
+  const matchingSkills = Array.from(
+    new Set(allTalent.flatMap((person) => person.skills))
+  ).filter(
+    (skill) => skill.toLowerCase() === query.toLowerCase()
+  );
+
+  const rawTalent = await prisma.user.findMany({
     where: {
       isActive: true,
       skills: {
@@ -50,7 +102,7 @@ export default async function TalentPage({
               },
               {
                 skills: {
-                  has: query,
+                  hasSome: matchingSkills,
                 },
               },
             ],
@@ -79,22 +131,68 @@ export default async function TalentPage({
     },
   });
 
-  // Get skills from the currently available network.
-  const allTalent = await prisma.user.findMany({
-    where: {
-      isActive: true,
-      skills: {
-        isEmpty: false,
-      },
-    },
-    select: {
-      skills: true,
-    },
-  });
 
-  const popularSkills = Array.from(
-    new Set(allTalent.flatMap((person) => person.skills))
-  ).slice(0, 8);
+// Get skills from the currently available network.
+let spamIds = new Set<string | number>();
+let spamFilterError: string | null = null;
+
+if (spamFilterEnabled) {
+  try {
+    if (allTalent.length > 20) {
+      throw new Error("Demo profile limit exceeded.");
+    }
+
+    const detectedSpamIds = new Set<string | number>();
+
+    const BATCH_SIZE = 10;
+
+    for (
+      let i = 0;
+      i < allTalent.length;
+      i += BATCH_SIZE
+    ) {
+      const batch = allTalent.slice(
+        i,
+        i + BATCH_SIZE
+      );
+
+      const results =
+        await classifyTalentProfilesCached(batch);
+
+      for (const result of results) {
+        if (result.classification === "SPAM") {
+          detectedSpamIds.add(result.id);
+        }
+      }
+    }
+
+    spamIds = detectedSpamIds;
+
+  } catch {
+    spamFilterError =
+      "AI Spam Filter is temporarily unavailable. Original results are displayed.";
+
+    console.error("AI Spam Filter failed.");
+  }
+}
+
+const talent = rawTalent.filter(
+  (person) => !spamIds.has(person.id)
+);
+
+const filteredCount =
+  rawTalent.length - talent.length;
+
+const visibleNetwork = allTalent.filter(
+  (person) => !spamIds.has(person.id)
+);
+
+const popularSkills = Array.from(
+  new Set(
+    visibleNetwork.flatMap((person) => person.skills)
+  )
+).slice(0, 8);
+
 
   const hasFilters = Boolean(query || selectedSkill);
 
@@ -150,6 +248,14 @@ export default async function TalentPage({
               type="hidden"
               name="skill"
               value={selectedSkill}
+            />
+          )}
+
+          {spamFilterEnabled && (
+            <input
+              type="hidden"
+              name="spam"
+              value="on"
             />
           )}
 
@@ -221,7 +327,8 @@ export default async function TalentPage({
           )}
 
           <Link
-            href="/talent"
+            href={talentHref()}
+            prefetch={false}
             className="
               inline-flex
               items-center
@@ -265,11 +372,8 @@ export default async function TalentPage({
               return (
                 <Link
                   key={skill}
-                  href={
-                    isSelected
-                      ? "/talent"
-                      : `/talent?skill=${encodeURIComponent(skill)}`
-                  }
+                  href={talentHref("", isSelected ? "" : skill)}
+                  prefetch={false}
                   className={`
                     rounded-full
                     border
@@ -332,13 +436,43 @@ export default async function TalentPage({
             </h2>
           </div>
 
-          <p className="text-sm text-ink-muted">
-            {talent.length}{" "}
-            {talent.length === 1
-              ? "person"
-              : "people"}
-          </p>
+          
+          <div className="flex flex-col items-end gap-2">
+
+            {spamFilterAvailable && (
+              <SpamFilterToggle
+                enabled={spamFilterEnabled}
+                query={query}
+                selectedSkill={selectedSkill}
+              />
+            )}
+
+            <p className="text-sm text-ink-muted">
+              {talent.length}{" "}
+              {talent.length === 1 ? "person" : "people"}
+            </p>
+
+            {spamFilterEnabled && !spamFilterError && (
+              <p className="text-xs text-emerald-700">
+                {filteredCount}{" "}
+                {filteredCount === 1
+                  ? "spam profile filtered"
+                  : "spam profiles filtered"}
+              </p>
+            )}
+
+          </div>
+
         </div>
+
+        {spamFilterError && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+          >
+            {spamFilterError}
+          </div>
+        )}
 
         {talent.length > 0 ? (
           <div className="grid md:grid-cols-2 gap-5">
@@ -390,7 +524,8 @@ export default async function TalentPage({
             </p>
 
             <Link
-              href="/talent"
+              href={talentHref()}
+              prefetch={false}
               className="
                 inline-flex
                 items-center

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { classifyTalentProfilesCached } from "@/lib/ai/spam-cache";
 
 /**
  * Public data for the homepage. Projects are private to their members, so only
@@ -30,7 +31,7 @@ export async function getHomeData() {
         prisma.user.findMany({
           where: visibleTalent,
           orderBy: { createdAt: "desc" },
-          take: 3,
+          take: 10,
           select: {
             id: true,
             name: true,
@@ -41,6 +42,33 @@ export async function getHomeData() {
         }),
       ]);
 
+  let filteredTalent: typeof talent = [];
+
+  if (process.env.SPAM_FILTER_ENABLED === "true" && talent.length > 0) {
+    try {
+      const results = await classifyTalentProfilesCached(
+        talent.map(({ id, bio, skills }) => ({
+          id,
+          bio,
+          skills,
+        }))
+      );
+
+      const safeIds = new Set(
+        results
+          .filter((result) => result.classification === "NOT_SPAM")
+          .map((result) => result.id)
+      );
+
+      filteredTalent = talent
+        .filter((person) => safeIds.has(person.id))
+        .slice(0, 3);
+
+    } catch {
+      console.error("Homepage AI spam filtering failed.");
+    }
+  }
+
     return {
       stats: [
         { label: "Talent profiles", value: talentCount },
@@ -49,7 +77,7 @@ export async function getHomeData() {
         { label: "Applications sent", value: applicationCount },
       ],
       jobs: jobs.map(({ creator, ...job }) => ({ ...job, postedBy: creator.name })),
-      talent,
+      talent: filteredTalent,
     };
   } catch (error) {
     console.error("Failed to load homepage data:", error);

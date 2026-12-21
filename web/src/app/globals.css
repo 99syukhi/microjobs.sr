@@ -189,6 +189,85 @@ body {
   scrollbar-width: none;
 }
 
+/* Recruitment skill dropdown animation */
+#recruitment-skill {
+  border-radius: 10px;
+}
+
+.recruitment-skill-chevron {
+  rotate: 0deg;
+  transition: rotate 400ms ease-in-out;
+}
+
+#recruitment-skill:open + .recruitment-skill-chevron {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recruitment-skill-chevron {
+    transition: none;
+  }
+}
+
+/* AI Recruitment Analysis Animation */
+.recruitment-analysis {
+  interpolate-size: allow-keywords;
+}
+
+.recruitment-analysis::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    block-size 400ms ease-in-out,
+    opacity 400ms ease-in-out,
+    content-visibility 400ms allow-discrete;
+}
+
+.recruitment-analysis[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recruitment-analysis::details-content {
+    transition: none;
+  }
+}
+
+/* Show more and Show less applicants animation */
+.recruitment-applicant-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+
+  transition:
+    grid-template-rows 400ms ease-in-out,
+    opacity 400ms ease-in-out,
+    visibility 0s linear;
+}
+
+.recruitment-applicant-row.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+
+  transition-delay: 0ms, 0ms, 400ms;
+}
+
+.recruitment-applicant-row
+  + .recruitment-applicant-row
+  .recruitment-applicant-body {
+  border-top: 1px solid var(--color-line, #e5e7eb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recruitment-applicant-row {
+    transition: none;
+  }
+}
+
 /* AI Talent Spam Filter animation */
 .talent-results-grid {
   transition:

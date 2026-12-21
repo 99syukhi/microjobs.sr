@@ -8,15 +8,9 @@ function delay(ms: number): Promise<void> {
 
 export async function generateAIResponse(
   prompt: string,
-  model: string | undefined = process.env.SPAM_AI_MODEL,
 ): Promise<string> {
-  const provider = process.env.AI_PROVIDER || "google";
+  const model = process.env.AI_MODEL;
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-
-  // Validate AI provider and configuration.
-  if (provider !== "google") {
-    throw new Error(`Unsupported AI provider: ${provider}`);
-  }
 
   if (!apiKey || !model) {
     throw new Error("AI configuration is missing.");

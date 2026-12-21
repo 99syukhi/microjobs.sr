@@ -28,7 +28,7 @@ function createCacheKey(
   const data = JSON.stringify({
     jobId,
     applicationId,
-    model: process.env.RECRUITMENT_AI_MODEL,
+    model: process.env.AI_MODEL,
     promptVersion: PROMPT_VERSION,
     job,
     applicant,
@@ -48,7 +48,7 @@ export async function analyzeApplicantCached(
     throw new Error("Recruitment filter is disabled.");
   }
 
-  if (!process.env.RECRUITMENT_AI_MODEL) {
+  if (!process.env.AI_MODEL) {
     throw new Error("Recruitment AI model is missing.");
   }
 

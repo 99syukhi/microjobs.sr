@@ -58,6 +58,7 @@ export async function getJobMatches(user: MatchUser) {
     .update(
       JSON.stringify([
         SCORING_VERSION,
+        process.env.AI_MODEL ?? null,
         [...ownSkills].sort(),
         { ...candidate, skills: null, cv: { ...candidate.cv, skills: null } },
       ])

@@ -24,7 +24,7 @@ export async function analyzeApplicant(
   job: RecruitmentJob,
   applicant: RecruitmentApplicant,
 ): Promise<RequirementResult[]> {
-  const model = process.env.RECRUITMENT_AI_MODEL;
+  const model = process.env.AI_MODEL;
 
   if (process.env.RECRUITMENT_FILTER_ENABLED !== "true") {
     throw new Error("Recruitment filter is disabled.");
@@ -93,7 +93,7 @@ Return only a valid JSON array in this format:
 `;
 
   // Generate and parse the AI response.
-  const response = await generateAIResponse(prompt, model);
+  const response = await generateAIResponse(prompt);
 
   const cleaned = response
     .trim()

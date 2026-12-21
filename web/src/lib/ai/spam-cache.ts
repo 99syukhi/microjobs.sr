@@ -23,8 +23,8 @@ function createCacheKey(profile: TalentProfile): string {
     id: profile.id,
     bio: profile.bio,
     skills: profile.skills,
-    provider: process.env.AI_PROVIDER,
-    model: process.env.SPAM_AI_MODEL,
+    provider: "google",
+    model: process.env.AI_MODEL,
     promptVersion: PROMPT_VERSION,
   });
 

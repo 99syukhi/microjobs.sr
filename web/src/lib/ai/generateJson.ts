@@ -11,7 +11,7 @@ const ATTEMPTS = 2;
  * the instructions, because Gemma may not support structured output settings.
  */
 export async function generateJson<T extends z.ZodType>(
-  { model, isGemma }: AiModel,
+  { model }: AiModel,
   {
     schema,
     instructions,
@@ -33,10 +33,6 @@ ${JSON.stringify(z.toJSONSchema(schema))}`,
       maxOutputTokens: 8000,
       maxRetries: 2,
       abortSignal,
-      // Gemma only knows "minimal" (off) and "high". Off keeps answers fast.
-      providerOptions: isGemma
-        ? { google: { thinkingConfig: { thinkingLevel: "minimal" } } }
-        : undefined,
     });
 
     try {

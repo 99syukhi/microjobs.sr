@@ -188,3 +188,45 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* AI Talent Spam Filter animation */
+.talent-results-grid {
+  transition:
+    opacity 400ms ease-in-out,
+    transform 400ms ease-in-out;
+}
+
+.talent-people-section:has(
+  [data-spam-pending="true"]
+) .talent-results-grid {
+  opacity: 0.4;
+  transform: translateY(5px);
+}
+
+/* Spam counter animation */
+.spam-filter-badge {
+  animation: spamBadgeEnter 400ms ease-in-out;
+}
+
+@keyframes spamBadgeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .talent-results-grid {
+    transition: none;
+  }
+
+  .spam-filter-badge {
+    animation: none;
+  }
+}

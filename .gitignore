@@ -43,3 +43,6 @@ pnpm-debug.log*
 /web/.env.development.local
 /web/.env.test.local
 /web/.env.production.local
+
+# logs (includes the AI prompt log)
+*.log

@@ -85,6 +85,7 @@ model JobApplication {
   job             Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
   user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversation    Conversation?
+  match           ApplicationMatch?
 
   @@unique([jobId, userId])
   @@index([jobId])
@@ -234,6 +235,19 @@ model JobMatch {
 
   @@unique([userId, jobId])
   @@index([jobId])
+}
+
+/// Saved AI score for one application, shown to the job owner. The fingerprint
+/// identifies the job and applicant details it was based on, so a score is only
+/// reused while those stay the same.
+model ApplicationMatch {
+  id            String         @id @default(cuid())
+  applicationId String         @unique
+  score         Int
+  fingerprint   String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 }
 
 /// One row per AI request, used for daily limits.

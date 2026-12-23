@@ -5,6 +5,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const USER_LIMITS = {
   cv: 5,
   match: 20,
+  applicants: 10,
 } as const;
 
 /**

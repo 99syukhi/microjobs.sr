@@ -1,3 +1,6 @@
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+
 import { generateText } from "ai";
 import { z } from "zod";
 
@@ -5,6 +8,33 @@ import type { AiModel } from "@/lib/ai/model";
 
 const TIMEOUT = 50_000;
 const ATTEMPTS = 2;
+
+/**
+ * Debug option: with LOG_AI_PROMPTS=true the last prompt is saved to
+ * ai-prompts.log in the project root (one level above web/), replacing the
+ * previous one. The log holds
+ * applicant and job text, so it must never be committed (*.log is ignored).
+ */
+async function logPrompt(instructions: string, prompt: string, attempt: number) {
+  if (process.env.LOG_AI_PROMPTS !== "true") {
+    return;
+  }
+
+  const entry = [
+    `===== ${new Date().toISOString()} | model: ${process.env.AI_MODEL || "default"} | attempt ${attempt + 1} =====`,
+    "--- INSTRUCTIONS ---",
+    instructions,
+    "--- DATA ---",
+    prompt,
+    "",
+    "",
+  ].join("\n");
+
+  await writeFile(
+    path.join(process.cwd(), "..", "ai-prompts.log"),
+    entry
+  ).catch((error) => console.error("Could not write the AI prompt log:", error));
+}
 
 /**
  * Asks the model for JSON and checks it against a schema. The format is part of
@@ -23,13 +53,18 @@ export async function generateJson<T extends z.ZodType>(
   let lastError: unknown;
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const { text } = await generateText({
-      model,
-      instructions: `${instructions}
+    const fullInstructions = `${instructions}
 
 Answer with one JSON object and nothing else. It must follow this JSON schema:
-${JSON.stringify(z.toJSONSchema(schema))}`,
-      prompt: JSON.stringify(data),
+${JSON.stringify(z.toJSONSchema(schema))}`;
+    const prompt = JSON.stringify(data);
+
+    await logPrompt(fullInstructions, prompt, attempt);
+
+    const { text } = await generateText({
+      model,
+      instructions: fullInstructions,
+      prompt,
       maxOutputTokens: 8000,
       maxRetries: 2,
       abortSignal,

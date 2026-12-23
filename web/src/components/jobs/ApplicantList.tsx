@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 
-import { AiMatchFilter } from "@/components/jobs/AiMatchFilter";
+import { AiMatchFilter, RankedItem, RankedScore } from "@/components/jobs/AiMatchFilter";
 import { DecisionButtons } from "@/components/jobs/DecisionButtons";
 import { MarkApplicationsSeen } from "@/components/jobs/MarkApplicationsSeen";
 import { MessageButton } from "@/components/messages/MessageButton";
@@ -61,10 +61,9 @@ export async function ApplicantList({ jobId }: { jobId: string }) {
       )}
 
       {applications.length > 0 && (
-      <AiMatchFilter count={applications.length}>
-      <ul className="divide-y divide-line">
+      <AiMatchFilter jobId={jobId} ids={applications.map((application) => application.id)}>
         {applications.map(({ id, status, message, ownerSeenAt, conversation, user }) => (
-          <li key={id} className="py-5 last:pb-0">
+          <RankedItem key={id} id={id}>
             <div className="flex items-start gap-4">
               <span
                 aria-hidden="true"
@@ -86,12 +85,7 @@ export async function ApplicantList({ jobId }: { jobId: string }) {
                     {status}
                   </span>
 
-                  <span
-                    data-ai-slot
-                    className="hidden items-center gap-1 rounded-full border border-dashed border-emerald-300 px-2.5 py-1 text-[11px] font-medium text-emerald-700 group-data-[ai=on]:inline-flex"
-                  >
-                    Match: — %
-                  </span>
+                  <RankedScore id={id} />
 
                   {!ownerSeenAt && (
                     <span className="rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-medium text-white">
@@ -151,9 +145,8 @@ export async function ApplicantList({ jobId }: { jobId: string }) {
                 </div>
               </div>
             </div>
-          </li>
+          </RankedItem>
         ))}
-      </ul>
       </AiMatchFilter>
       )}
     </section>

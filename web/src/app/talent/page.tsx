@@ -328,10 +328,11 @@ export default async function TalentPage({
                 <ShieldCheck size={14} aria-hidden="true" />
 
                 <span>
-                  {filteredCount}{" "}
-                  {filteredCount === 1
-                    ? "spam profile filtered"
-                    : "spam profiles filtered"}
+                  {`${filteredCount} ${
+                    filteredCount === 1
+                      ? "spam profile filtered"
+                      : "spam profiles filtered"
+                  }`}
                 </span>
               </div>
             )}

@@ -759,7 +759,72 @@ const translations: Record<string, string> = {
     "We konden nu geen matches vinden. Probeer het opnieuw.",
   "Something went wrong. Please try again.":
     "Er ging iets mis. Probeer het opnieuw.",
-};
+
+    // Talent Spam Filter
+  "AI Spam Filter": "AI-spamfilter",
+  "Hide potential spam profiles.":
+    "Verberg mogelijke spamprofielen.",
+  "ON": "AAN",
+  "OFF": "UIT",
+  "Analyzing profiles...":
+    "Profielen worden geanalyseerd...",
+  "Updating results...":
+    "Resultaten worden bijgewerkt...",
+  "AI Spam Filter is temporarily unavailable. Original results are displayed.":
+    "Het AI-spamfilter is tijdelijk niet beschikbaar. De oorspronkelijke resultaten worden weergegeven.",
+
+  // Recruitment Filter
+  "AI Recruitment Filter":
+    "AI-wervingsfilter",
+  "Find applicants by skill match.":
+    "Vind sollicitanten op basis van vaardigheden.",
+  "Analyzing applications...":
+    "Sollicitaties worden geanalyseerd...",
+  "Filter by documented skill":
+    "Filter op gedocumenteerde vaardigheid",
+  "All applicants":
+    "Alle sollicitanten",
+  "AI identifies documented skills, not verified competence. Review applications before making a decision.":
+    "AI identificeert gedocumenteerde vaardigheden, geen geverifieerde competenties. Beoordeel sollicitaties voordat je een beslissing neemt.",
+  "Showing applicants with documented evidence for this skill. Unavailable analyses remain visible. Select All applicants to clear the filter.":
+    "Sollicitanten met gedocumenteerd bewijs voor deze vaardigheid worden weergegeven. Sollicitanten zonder beschikbare analyse blijven zichtbaar. Selecteer Alle sollicitanten om het filter te wissen.",
+  "No matching applicants":
+    "Geen passende sollicitanten",
+  "No applicants have documented evidence for the selected skill.":
+    "Geen enkele sollicitant heeft gedocumenteerd bewijs voor de geselecteerde vaardigheid.",
+  "Clear filter":
+    "Filter wissen",
+  "AI Recruitment Analysis":
+    "AI-wervingsanalyse",
+  "Skill Match":
+    "Vaardigheidsmatch",
+  "Analysis unavailable":
+    "Analyse niet beschikbaar",
+  "Analysis unavailable. Please review this applicant manually.":
+    "Analyse niet beschikbaar. Beoordeel deze sollicitant handmatig.",
+  "Documented":
+    "Gedocumenteerd",
+  "Not documented":
+    "Niet gedocumenteerd",
+  "Evidence:":
+    "Bewijs:",
+  "Show more applicants":
+    "Toon meer sollicitanten",
+  "Show less applicants":
+    "Toon minder sollicitanten",
+  "AI Recruitment Filter is temporarily unavailable.":
+    "Het AI-wervingsfilter is tijdelijk niet beschikbaar.",
+  "AI Recruitment Filter is disabled.":
+    "Het AI-wervingsfilter is uitgeschakeld.",
+  "Unauthorized.":
+    "Geen toegang.",
+  "Job not found or access denied.":
+    "Vacature niet gevonden of toegang geweigerd.",
+  "This job has no listed skills to analyze.":
+    "Deze vacature bevat geen vaardigheden om te analyseren.",
+  "The current recruitment demo supports up to 10 applicants per job.":
+    "De huidige recruitmentdemo ondersteunt maximaal 10 sollicitanten per vacature.",
+  };
 
 const originalTextValues = new WeakMap<Node, string>();
 const originalAttributeValues = new WeakMap<
@@ -864,6 +929,32 @@ function translatePattern(text: string): string {
     return `${match[2]}-${match[1]}-${match[3]} ${String(
       hour
     ).padStart(2, "0")}:${match[5]}:${match[6]}`;
+  }
+
+    // Talent Spam Filter
+  match = text.match(/^(\d+) spam profiles? filtered$/);
+  if (match) {
+    return `${match[1]} ${
+      Number(match[1]) === 1 ? "spamprofiel" : "spamprofielen"
+    } gefilterd`;
+  }
+
+  // Recruitment Filter
+  match = text.match(/^Applications \((\d+)\)$/);
+  if (match) return `Sollicitaties (${match[1]})`;
+
+  match = text.match(/^Showing (\d+) of (\d+) applicants$/);
+  if (match) {
+    return `${match[1]} van de ${match[2]} ${
+      Number(match[2]) === 1 ? "sollicitant" : "sollicitanten"
+    } weergegeven`;
+  }
+
+  match = text.match(/^(\d+) of (\d+) required skills documented$/);
+  if (match) {
+    return `${match[1]} van de ${match[2]} vereiste ${
+      Number(match[2]) === 1 ? "vaardigheid" : "vaardigheden"
+    } gedocumenteerd`;
   }
 
   return text;

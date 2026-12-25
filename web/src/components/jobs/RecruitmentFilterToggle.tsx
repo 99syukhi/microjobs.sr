@@ -145,7 +145,7 @@ export function RecruitmentFilterPanel({
       {/* Filter header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="font-display text-xl text-ink">
-          Applications ({count})
+          {`Applications (${count})`}
         </h2>
 
         {enabled && count > 0 && (
@@ -242,7 +242,7 @@ export function RecruitmentFilterPanel({
               <option value="">All applicants</option>
 
               {skills.map((skill) => (
-                <option key={skill} value={skill}>
+                <option key={skill} value={skill} data-no-translate>
                   {skill}
                 </option>
               ))}
@@ -275,7 +275,7 @@ export function RecruitmentFilterPanel({
       {active && (
         <div className="mt-3">
           <p className="text-sm text-ink-muted">
-            Showing {visibleCount} of {count} applicants
+            {`Showing ${visibleCount} of ${count} applicants`}
           </p>
 
           {visibleCount === 0 && (
@@ -392,7 +392,7 @@ export function RecruitmentApplicantRow({
                   analysis.map((result) => (
                     <div key={result.skill}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-medium">
+                        <span className="text-sm font-medium" data-no-translate>
                           {result.skill}
                         </span>
 
@@ -411,7 +411,8 @@ export function RecruitmentApplicantRow({
 
                       {result.evidence && (
                         <p className="mt-1 text-xs text-ink-muted">
-                          Evidence: {result.evidence}
+                          <span>Evidence:</span>{" "}
+                          <span data-no-translate>{result.evidence}</span>
                         </p>
                       )}
                     </div>
@@ -500,8 +501,7 @@ export function RecruitmentApplicantList({
             aria-live="polite"
             className="text-xs text-ink-muted"
           >
-            Showing {visibleCount} of{" "}
-            {filteredItems.length} applicants
+            {`Showing ${visibleCount} of ${filteredItems.length} applicants`}
           </p>
 
           {filteredItems.length > PAGE_SIZE && (

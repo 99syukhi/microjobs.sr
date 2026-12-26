@@ -14,4 +14,12 @@ export function getAiModel() {
   };
 }
 
+export function getMatchingAiModel() {
+  if (process.env.SMART_JOB_MATCHING_ENABLED !== "true") {
+    return null;
+  }
+
+  return getAiModel();
+}
+
 export type AiModel = NonNullable<ReturnType<typeof getAiModel>>;

@@ -6,7 +6,7 @@ import { MarketplaceHeader } from "@/components/layout/MarketplaceHeader";
 import { AutoFindMatches } from "@/components/matching/AutoFindMatches";
 import { MatchingPanel } from "@/components/matching/MatchingPanel";
 import { MatchNote } from "@/components/matching/MatchNote";
-import { getAiModel } from "@/lib/ai/model";
+import { getMatchingAiModel } from "@/lib/ai/model";
 import { getCurrentUser } from "@/lib/auth";
 import { getJobMatches, MIN_SCORE } from "@/lib/matching";
 
@@ -40,7 +40,7 @@ export default async function MatchesPage() {
     redirect("/login");
   }
 
-  const ai = getAiModel();
+  const ai = getMatchingAiModel();
   const { profile, isAiMatched, best, others, toScore, hasDetails } =
     await getJobMatches(user);
 
@@ -50,13 +50,19 @@ export default async function MatchesPage() {
     <main className="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
       <MarketplaceHeader
         title="Jobs for you"
-        description="All open jobs, with the ones that fit your CV and profile first."
+        description={
+          ai
+            ? "All open jobs, with the ones that fit your CV and profile first."
+            : "All open jobs, with the ones that fit your profile first."
+        }
       />
 
-      {ai && (
+      {(ai || profile) && (
         <div className="mt-8">
           <MatchingPanel
-            mayBeReviewed={ai.mayBeReviewed}
+            aiAvailable={Boolean(ai)}
+            hasSavedData={Boolean(profile)}
+            mayBeReviewed={ai?.mayBeReviewed ?? true}
             isOn={isOn}
             hasDetails={hasDetails}
             cv={
@@ -91,8 +97,10 @@ export default async function MatchesPage() {
           <div className="rounded-2xl border border-line bg-bg-raised px-6 py-10 text-center">
             <p className="text-sm text-ink-muted">
               {!hasDetails
-                ? "Add skills to your profile or upload your CV first."
-                : isOn
+                ? ai
+                  ? "Add skills to your profile or upload your CV first."
+                  : "Add skills to your profile."
+                : ai && isOn
                   ? "None of the open jobs fit your profile well right now. New jobs are checked when you come back."
                   : "No matches yet."}
             </p>

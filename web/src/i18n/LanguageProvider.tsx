@@ -759,6 +759,12 @@ const translations: Record<string, string> = {
     "We konden nu geen matches vinden. Probeer het opnieuw.",
   "Something went wrong. Please try again.":
     "Er ging iets mis. Probeer het opnieuw.",
+  "Manage CV data and matches":
+    "Cv-gegevens en matches beheren",
+  "All open jobs, with the ones that fit your profile first.":
+    "Alle openstaande vacatures, met de vacatures die bij je profiel passen bovenaan.",
+  "Add skills to your profile.":
+    "Voeg vaardigheden toe aan je profiel.",
 
     // Talent Spam Filter
   "AI Spam Filter": "AI-spamfilter",

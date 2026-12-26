@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { JobCard } from "@/components/dashboard/JobCard";
 import { MarketplaceHeader } from "@/components/layout/MarketplaceHeader";
 import { MatchesBanner } from "@/components/matching/MatchesBanner";
-import { getAiModel } from "@/lib/ai/model";
+import { getMatchingAiModel } from "@/lib/ai/model";
 
 export default async function JobsPage() {
   const jobs = await prisma.job.findMany({
@@ -34,7 +34,7 @@ export default async function JobsPage() {
             href: "/jobs/create",
         }}
         />
-      {getAiModel() && (
+      {getMatchingAiModel() && (
         <div className="mt-8">
           <MatchesBanner />
         </div>

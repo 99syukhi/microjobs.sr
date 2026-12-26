@@ -13,7 +13,7 @@ import { ProfileSavedNotice } from "@/components/dashboard/ProfileSavedNotice";
 
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { getAiModel } from "@/lib/ai/model";
+import { getMatchingAiModel } from "@/lib/ai/model";
 import { getGreeting } from "@/lib/greetings";
 import { getInbox, PREVIEW_COUNT } from "@/lib/inbox";
 import { getJobMatches } from "@/lib/matching";
@@ -26,6 +26,8 @@ import {
   FolderKanban,
   Send,
   BriefcaseBusiness,
+  FileText,
+  ArrowRight,
 } from "lucide-react";
 
 
@@ -122,7 +124,7 @@ const requestsSent = await prisma.jobApplication.findMany({
   },
 });
 
-const ai = getAiModel();
+const ai = getMatchingAiModel();
 const matching = await getJobMatches(user);
 const stats = await getDashboardStats(user, matching);
 const inbox = await getInbox(user.id, PREVIEW_COUNT);
@@ -167,11 +169,24 @@ const greeting = getGreeting(user.name);
           />
         </div>
 
-        {ai && (
+        {ai ? (
           <div className="mt-8">
             <MatchesBanner />
           </div>
-        )}
+        ) : matching.profile ? (
+          <div className="mt-8">
+            <a
+              href="/matches"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+            >
+              <FileText size={16} aria-hidden="true" />
+
+              <span>Manage CV data and matches</span>
+
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
+        ) : null}
 
         {/* Profile */}
 
@@ -194,16 +209,16 @@ const greeting = getGreeting(user.name);
               skills: user.skills,
               createdAt: user.createdAt,
             }}
-            suggestedSkills={suggestedSkills}
+            suggestedSkills={ai ? suggestedSkills : []}
             cv={
-              cvUploadedAt
-                ? {
-                    fileName: matching.profile?.cvFileName ?? "CV",
-                    uploadedAt: cvUploadedAt,
-                  }
-                : ai
-                  ? null
-                  : undefined
+              ai
+                ? cvUploadedAt
+                  ? {
+                      fileName: matching.profile?.cvFileName ?? "CV",
+                      uploadedAt: cvUploadedAt,
+                    }
+                  : null
+                : undefined
             }
           />
 

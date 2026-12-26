@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 const DAY = 24 * 60 * 60 * 1000;
+const SITE_DAILY_LIMIT = 300;
 
 const USER_LIMITS = {
   cv: 5,
@@ -8,7 +9,8 @@ const USER_LIMITS = {
 } as const;
 
 /**
- * Records one AI request. Returns false when the user or the whole site
+ * Records one Smart Job Matching usage action.
+ * Returns false when the user or the whole site
  * has reached its limit for the last 24 hours.
  */
 export async function consumeAiQuota(
@@ -16,14 +18,16 @@ export async function consumeAiQuota(
   feature: keyof typeof USER_LIMITS
 ) {
   const createdAt = { gt: new Date(Date.now() - DAY) };
-  const siteLimit = Number(process.env.AI_DAILY_LIMIT) || 300;
 
   const [userCount, siteCount] = await Promise.all([
     prisma.aiUsage.count({ where: { userId, feature, createdAt } }),
     prisma.aiUsage.count({ where: { createdAt } }),
   ]);
 
-  if (userCount >= USER_LIMITS[feature] || siteCount >= siteLimit) {
+  if (
+    userCount >= USER_LIMITS[feature] ||
+    siteCount >= SITE_DAILY_LIMIT
+  ) {
     return false;
   }
 

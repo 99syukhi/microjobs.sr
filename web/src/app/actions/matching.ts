@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { getCvText, readCv } from "@/lib/ai/cv";
-import { getAiModel } from "@/lib/ai/model";
+import { getMatchingAiModel } from "@/lib/ai/model";
 import { scoreJobs } from "@/lib/ai/scoreJobs";
 import { consumeAiQuota } from "@/lib/ai/usage";
 import { getCurrentUser } from "@/lib/auth";
@@ -46,7 +46,7 @@ export async function uploadCv(formData: FormData): Promise<MatchingResult> {
     return fail("You must be logged in.");
   }
 
-  const ai = getAiModel();
+  const ai = getMatchingAiModel();
 
   if (!ai) {
     return fail(NOT_CONFIGURED);
@@ -116,7 +116,7 @@ export async function findMatches(): Promise<MatchingResult> {
     return fail("You must be logged in.");
   }
 
-  const ai = getAiModel();
+  const ai = getMatchingAiModel();
 
   if (!ai) {
     return fail(NOT_CONFIGURED);

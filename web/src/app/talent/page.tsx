@@ -1,14 +1,20 @@
 import Link from "next/link";
-import { Search, Users, X } from "lucide-react";
+import { Search, ShieldCheck, Users, X } from "lucide-react";
 
-import { prisma } from "@/lib/prisma";
-import { TalentCard } from "@/components/talent/TalentCard";
 import { TalentHeader } from "@/components/layout/TalentHeader";
+import { TalentCard } from "@/components/talent/TalentCard";
+import { SpamFilterToggle } from "@/components/talent/SpamFilterToggle";
+import { classifyTalentProfilesCached } from "@/lib/ai/spam-cache";
+import { prisma } from "@/lib/prisma";
+
+const MAX_DEMO_PROFILES = 20;
+const BATCH_SIZE = 10;
 
 interface TalentPageProps {
   searchParams: Promise<{
     q?: string;
     skill?: string;
+    spam?: string;
   }>;
 }
 
@@ -20,7 +26,53 @@ export default async function TalentPage({
   const query = params.q?.trim() || "";
   const selectedSkill = params.skill?.trim() || "";
 
-  const talent = await prisma.user.findMany({
+  const spamFilterAvailable =
+    process.env.SPAM_FILTER_ENABLED === "true";
+
+  const spamFilterEnabled =
+    spamFilterAvailable && params.spam === "on";
+
+  function talentHref(searchQuery = "", skill = "") {
+    const urlParams = new URLSearchParams();
+
+    if (searchQuery) {
+      urlParams.set("q", searchQuery);
+    }
+
+    if (skill) {
+      urlParams.set("skill", skill);
+    }
+
+    if (spamFilterEnabled) {
+      urlParams.set("spam", "on");
+    }
+
+    const search = urlParams.toString();
+
+    return search ? `/talent?${search}` : "/talent";
+  }
+
+  const allTalent = await prisma.user.findMany({
+    where: {
+      isActive: true,
+      skills: {
+        isEmpty: false,
+      },
+    },
+    select: {
+      id: true,
+      bio: true,
+      skills: true,
+    },
+  });
+
+  const matchingSkills = Array.from(
+    new Set(allTalent.flatMap((person) => person.skills))
+  ).filter(
+    (skill) => skill.toLowerCase() === query.toLowerCase()
+  );
+
+  const rawTalent = await prisma.user.findMany({
     where: {
       isActive: true,
       skills: {
@@ -50,7 +102,7 @@ export default async function TalentPage({
               },
               {
                 skills: {
-                  has: query,
+                  hasSome: matchingSkills,
                 },
               },
             ],
@@ -65,11 +117,9 @@ export default async function TalentPage({
           }
         : {}),
     },
-
     orderBy: {
       createdAt: "desc",
     },
-
     select: {
       id: true,
       name: true,
@@ -79,21 +129,51 @@ export default async function TalentPage({
     },
   });
 
-  // Get skills from the currently available network.
-  const allTalent = await prisma.user.findMany({
-    where: {
-      isActive: true,
-      skills: {
-        isEmpty: false,
-      },
-    },
-    select: {
-      skills: true,
-    },
-  });
+  let spamIds = new Set<string | number>();
+  let spamFilterError: string | null = null;
+
+  if (spamFilterEnabled) {
+    try {
+      if (allTalent.length > MAX_DEMO_PROFILES) {
+        throw new Error("Demo profile limit exceeded.");
+      }
+
+      const detectedSpamIds = new Set<string | number>();
+
+      for (let i = 0; i < allTalent.length; i += BATCH_SIZE) {
+        const batch = allTalent.slice(i, i + BATCH_SIZE);
+
+        const results =
+          await classifyTalentProfilesCached(batch);
+
+        for (const result of results) {
+          if (result.classification === "SPAM") {
+            detectedSpamIds.add(result.id);
+          }
+        }
+      }
+
+      spamIds = detectedSpamIds;
+    } catch {
+      spamFilterError =
+        "AI Spam Filter is temporarily unavailable. Original results are displayed.";
+
+      console.error("AI Spam Filter failed.");
+    }
+  }
+
+  const talent = rawTalent.filter(
+    (person) => !spamIds.has(person.id)
+  );
+
+  const filteredCount = rawTalent.length - talent.length;
+
+  const visibleNetwork = allTalent.filter(
+    (person) => !spamIds.has(person.id)
+  );
 
   const popularSkills = Array.from(
-    new Set(allTalent.flatMap((person) => person.skills))
+    new Set(visibleNetwork.flatMap((person) => person.skills))
   ).slice(0, 8);
 
   const hasFilters = Boolean(query || selectedSkill);
@@ -108,22 +188,7 @@ export default async function TalentPage({
         <form
           action="/talent"
           method="GET"
-          className="
-            flex
-            items-center
-            gap-3
-            h-13
-            rounded-2xl
-            border
-            border-line
-            bg-white
-            px-5
-            shadow-sm
-            focus-within:border-emerald-500
-            focus-within:ring-4
-            focus-within:ring-emerald-50
-            transition
-          "
+          className="flex items-center gap-3 h-13 rounded-2xl border border-line bg-white px-5 shadow-sm focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-50 transition"
         >
           <Search
             size={19}
@@ -135,14 +200,7 @@ export default async function TalentPage({
             name="q"
             defaultValue={query}
             placeholder="Search people, skills, or locations..."
-            className="
-              w-full
-              bg-transparent
-              text-sm
-              text-ink
-              outline-none
-              placeholder:text-ink-faint
-            "
+            className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint"
           />
 
           {selectedSkill && (
@@ -153,22 +211,17 @@ export default async function TalentPage({
             />
           )}
 
+          {spamFilterEnabled && (
+            <input
+              type="hidden"
+              name="spam"
+              value="on"
+            />
+          )}
+
           <button
             type="submit"
-            className="
-              hidden
-              sm:inline-flex
-              h-9
-              items-center
-              rounded-lg
-              bg-emerald-800
-              px-4
-              text-sm
-              font-medium
-              text-white
-              hover:bg-emerald-900
-              transition
-            "
+            className="hidden sm:inline-flex h-9 items-center rounded-lg bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-900 transition"
           >
             Search
           </button>
@@ -183,55 +236,21 @@ export default async function TalentPage({
           </span>
 
           {query && (
-            <span
-              className="
-                inline-flex
-                items-center
-                gap-1.5
-                rounded-full
-                bg-emerald-50
-                px-3
-                py-1.5
-                text-xs
-                font-medium
-                text-emerald-800
-              "
-            >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
               “{query}”
             </span>
           )}
 
           {selectedSkill && (
-            <span
-              className="
-                inline-flex
-                items-center
-                gap-1.5
-                rounded-full
-                bg-emerald-50
-                px-3
-                py-1.5
-                text-xs
-                font-medium
-                text-emerald-800
-              "
-            >
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800">
               {selectedSkill}
             </span>
           )}
 
           <Link
-            href="/talent"
-            className="
-              inline-flex
-              items-center
-              gap-1
-              text-xs
-              font-medium
-              text-ink-muted
-              hover:text-emerald-700
-              transition
-            "
+            href={talentHref()}
+            prefetch={false}
+            className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-emerald-700 transition"
           >
             Clear
             <X size={13} />
@@ -243,15 +262,7 @@ export default async function TalentPage({
       {popularSkills.length > 0 && (
         <section className="mt-7">
           <div className="flex items-center gap-3 mb-3">
-            <p
-              className="
-                font-mono
-                text-xs
-                uppercase
-                tracking-[0.12em]
-                text-ink-faint
-              "
-            >
+            <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">
               Explore skills
             </p>
 
@@ -265,25 +276,13 @@ export default async function TalentPage({
               return (
                 <Link
                   key={skill}
-                  href={
+                  href={talentHref("", isSelected ? "" : skill)}
+                  prefetch={false}
+                  className={`rounded-full border px-4 py-2 text-xs font-medium transition-all ${
                     isSelected
-                      ? "/talent"
-                      : `/talent?skill=${encodeURIComponent(skill)}`
-                  }
-                  className={`
-                    rounded-full
-                    border
-                    px-4
-                    py-2
-                    text-xs
-                    font-medium
-                    transition-all
-                    ${
-                      isSelected
-                        ? "border-emerald-600 bg-emerald-700 text-white"
-                        : "border-line bg-white text-ink-muted hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-                    }
-                  `}
+                      ? "border-emerald-600 bg-emerald-700 text-white"
+                      : "border-line bg-white text-ink-muted hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                  }`}
                 >
                   {skill}
                 </Link>
@@ -293,55 +292,66 @@ export default async function TalentPage({
         </section>
       )}
 
-      {/* People */}
-      <section className="mt-12">
-        <div
-          className="
-            flex
-            items-end
-            justify-between
-            gap-4
-            mb-5
-          "
-        >
+      {/* Talent results */}
+      <section className="talent-people-section mt-12">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
           <div>
-            <p
-              className="
-                font-mono
-                text-xs
-                uppercase
-                tracking-[0.12em]
-                text-emerald-700
-              "
-            >
+            <p className="font-mono text-xs uppercase tracking-[0.12em] text-emerald-700">
               The community
             </p>
 
-            <h2
-              className="
-                font-display
-                text-2xl
-                sm:text-3xl
-                text-ink
-                mt-2
-              "
-            >
-              {hasFilters
-                ? "Matching people"
-                : "Skilled people"}
+            <h2 className="font-display text-2xl sm:text-3xl text-ink mt-2">
+              {hasFilters ? "Matching people" : "Skilled people"}
             </h2>
           </div>
 
-          <p className="text-sm text-ink-muted">
-            {talent.length}{" "}
-            {talent.length === 1
-              ? "person"
-              : "people"}
-          </p>
+          {/* Spam filter controls and result count */}
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            {spamFilterAvailable && (
+              <SpamFilterToggle
+                enabled={spamFilterEnabled}
+                query={query}
+                selectedSkill={selectedSkill}
+              />
+            )}
+
+            <p className="text-sm text-ink-muted">
+              {talent.length}{" "}
+              {talent.length === 1 ? "person" : "people"}
+            </p>
+
+            {spamFilterEnabled && !spamFilterError && (
+              <div
+                role="status"
+                className="spam-filter-badge inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-medium text-emerald-800"
+              >
+                <ShieldCheck size={14} aria-hidden="true" />
+
+                <span>
+                  {`${filteredCount} ${
+                    filteredCount === 1
+                      ? "spam profile filtered"
+                      : "spam profiles filtered"
+                  }`}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
+        {/* Spam filter error message */}
+        {spamFilterError && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+          >
+            {spamFilterError}
+          </div>
+        )}
+
+        {/* Talent cards */}
         {talent.length > 0 ? (
-          <div className="grid md:grid-cols-2 gap-5">
+          <div className="talent-results-grid grid md:grid-cols-2 gap-5">
             {talent.map((person) => (
               <TalentCard
                 key={person.id}
@@ -350,57 +360,25 @@ export default async function TalentPage({
             ))}
           </div>
         ) : (
-          <div
-            className="
-              rounded-2xl
-              border
-              border-line
-              bg-bg-raised
-              px-6
-              py-14
-              text-center
-            "
-          >
+          /* Empty state */
+          <div className="rounded-2xl border border-line bg-bg-raised px-6 py-14 text-center">
             <Users
               size={30}
               className="mx-auto text-emerald-700"
             />
 
-            <h3
-              className="
-                font-display
-                text-xl
-                text-ink
-                mt-4
-              "
-            >
+            <h3 className="font-display text-xl text-ink mt-4">
               No matching people
             </h3>
 
-            <p
-              className="
-                text-sm
-                text-ink-muted
-                mt-2
-                max-w-md
-                mx-auto
-              "
-            >
+            <p className="text-sm text-ink-muted mt-2 max-w-md mx-auto">
               Try another name, skill, or location.
             </p>
 
             <Link
-              href="/talent"
-              className="
-                inline-flex
-                items-center
-                mt-5
-                text-sm
-                font-medium
-                text-emerald-700
-                hover:text-emerald-900
-                transition
-              "
+              href={talentHref()}
+              prefetch={false}
+              className="inline-flex items-center mt-5 text-sm font-medium text-emerald-700 hover:text-emerald-900 transition"
             >
               View everyone
             </Link>

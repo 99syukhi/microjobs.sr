@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import type { MatchProfile, User } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { normalizeSkill } from "@/lib/skills";
+import { getMatchingAiModel } from "@/lib/ai/model";
 
 /** Change this when the scoring rules change, so old scores are replaced. */
 const SCORING_VERSION = 1;
@@ -42,14 +43,16 @@ export function buildCandidate(
  * Jobs the user already applied to are included and marked as applied.
  */
 export async function getJobMatches(user: MatchUser) {
+  const matchingAvailable = getMatchingAiModel() !== null;
   const profile = await prisma.matchProfile.findUnique({
     where: { userId: user.id },
   });
 
-  const candidate = buildCandidate(user, profile);
+  const matchingProfile = matchingAvailable ? profile : null;
+  const candidate = buildCandidate(user, matchingProfile);
 
   const ownSkills = new Set(
-    [...user.skills, ...(profile?.cvSkills ?? [])].map(normalizeSkill)
+    [...user.skills, ...(matchingProfile?.cvSkills ?? [])].map(normalizeSkill)
   );
 
   // Profile and CV skills count together, so copying a skill from the CV to the
@@ -58,6 +61,7 @@ export async function getJobMatches(user: MatchUser) {
     .update(
       JSON.stringify([
         SCORING_VERSION,
+        process.env.AI_MODEL ?? null,
         [...ownSkills].sort(),
         { ...candidate, skills: null, cv: { ...candidate.cv, skills: null } },
       ])
@@ -97,8 +101,11 @@ export async function getJobMatches(user: MatchUser) {
       ...job,
       company: creator.name,
       applied: applications.length > 0,
-      needsScore: matches.length === 0 && index < MAX_SCORED_JOBS,
-      match: matches[0] ?? null,
+      needsScore:
+        matchingAvailable &&
+        matches.length === 0 &&
+        index < MAX_SCORED_JOBS,
+      match: matchingAvailable ? (matches[0] ?? null) : null,
       overlap: job.skills.filter((skill) => ownSkills.has(normalizeSkill(skill)))
         .length,
     }))
@@ -131,7 +138,7 @@ export async function getJobMatches(user: MatchUser) {
       .sort((a, b) => b.overlap - a.overlap),
     toScore: ranked.filter((job) => job.needsScore),
     hasDetails: Boolean(
-      user.skills.length || user.bio || profile?.cvUploadedAt
+      user.skills.length || user.bio || matchingProfile?.cvUploadedAt
     ),
   };
 }

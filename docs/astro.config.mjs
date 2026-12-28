@@ -11,14 +11,15 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/dwanndanoe-create/thestooges',
+          href: 'https://github.com/99syukhi/microjobs.sr',
         },
       ],
 
       sidebar: [
         {
-          label: 'Getting Started',
+          label: 'Introduction',
           items: [
+            { label: 'Overview', link: '/' },
             { slug: 'getting-started' },
           ],
         },
@@ -33,9 +34,16 @@ export default defineConfig({
           items: [
             { slug: 'authentication' },
             { slug: 'jobs' },
-            { slug: 'job-matching' },
             { slug: 'projects' },
             { slug: 'messaging' },
+          ],
+        },
+        {
+          label: 'AI Features',
+          items: [
+            { slug: 'job-matching' },
+            { slug: 'talent-spam-filter' },
+            { slug: 'recruitment-filter' },
           ],
         },
         {

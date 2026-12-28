@@ -79,8 +79,8 @@ The **getCurrentUser()** helper:
 | --- | --- |
 | Dashboard, profile, job creation, listings, requests, projects, and messages | Redirect to /login when no valid user session exists |
 | Admin pages | requireAdmin() redirects unauthenticated users to /login and non-admin users to /dashboard |
-| Conversation details | Database query requires the user to be the conversation starter or receiver |
-| Project details | Login is required, but creator/member authorization still needs to be added |
+| Conversation details | Access is restricted to conversation participants. Project group chats are accessible only to the project owner and accepted members. |
+| Project details | Access is restricted to the project owner and invited members. |
 
 Server actions repeat authentication checks. Hiding a button in the browser is not treated as sufficient protection.
 

@@ -2,9 +2,10 @@
 
 This directory contains the official documentation website for Microjobs.sr.
 
-Microjobs.sr is a local-first micro-jobs and talent marketplace for Suriname. The platform allows users to create profiles, discover talent, create and apply for jobs, showcase projects, and communicate directly with other users.
+Microjobs.sr is a locally focused micro-jobs and talent marketplace for Suriname. The platform allows users to create profiles, discover talent, create and apply for jobs, collaborate on projects, and communicate directly with other users.
 
 The documentation website is built separately from the main web application and is intended to explain the project's architecture, features, setup process, database, authentication, and deployment.
+The documentation also covers the platform's AI-powered features: Smart Job Matching, Talent Spam Filter, and Recruitment Filter.
 
 ## Tech Stack
 
@@ -21,8 +22,8 @@ The documentation website is built separately from the main web application and 
 
 To work on the documentation site locally, install:
 
-* Node.js 22 or later
-* npm
+* Node.js 22.12.0 or later
+* npm 9.6.5 or later
 * Git
 
 ## Installation
@@ -74,21 +75,26 @@ docs/dist/
 docs/
 ├── public/
 ├── src/
-│   └── content/
-│       └── docs/
-│           ├── index.mdx
-│           ├── getting-started.md
-│           ├── architecture.md
-│           ├── authentication.md
-│           ├── database.md
-│           ├── jobs.md
-│           ├── projects.md
-│           ├── messaging.md
-│           ├── admin.md
-│           └── deployment.md
-│
+│   ├── assets/
+│   ├── content/
+│   │   └── docs/
+│   │       ├── index.mdx
+│   │       ├── getting-started.md
+│   │       ├── architecture.md
+│   │       ├── authentication.md
+│   │       ├── database.md
+│   │       ├── jobs.md
+│   │       ├── projects.md
+│   │       ├── messaging.md
+│   │       ├── job-matching.md
+│   │       ├── talent-spam-filter.md
+│   │       ├── recruitment-filter.md
+│   │       ├── admin.md
+│   │       └── deployment.md
+│   └── content.config.ts
 ├── astro.config.mjs
 ├── package.json
+├── package-lock.json
 ├── tsconfig.json
 └── README.md
 ```
@@ -119,11 +125,19 @@ Documents job creation, job discovery, applications, application rules, and the 
 
 ### Projects
 
-Explains how users create and showcase projects as part of their profiles.
+Explains how users create collaboration and mentorship projects, manage invitations, and communicate through project group chats.
 
 ### Messaging
 
 Documents conversations, messages, conversation rules, and restrictions such as preventing self-messaging and duplicate conversations.
+
+### AI Features
+
+Documents the platform's AI-powered features using a shared Google Gemini model:
+
+- **Smart Job Matching** — recommends relevant jobs based on a user's profile and CV.
+- **Talent Spam Filter** — identifies potentially spam-related talent profiles.
+- **Recruitment Filter** — identifies documented skills against job requirements to support applicant review.
 
 ### Administration
 
@@ -151,7 +165,7 @@ The documentation website can be used as a reference for:
 The repository follows the required MPA structure:
 
 ```text
-microjobs-sr revised/
+microjobs.sr/
 ├── README.md
 ├── docs/
 │   ├── README.md
@@ -180,11 +194,9 @@ npm run build
 
 A successful build generates the static documentation website in `docs/dist/`.
 
-The current documentation build completes successfully.
-
 ## Deployment
 
-The documentation site is a static Astro site and can be deployed to a static hosting platform.
+The documentation site is a static Astro site and can be deployed to Vercel as a separate project using **docs** as the Root Directory and **Astro** as the framework preset.
 
 The deployed documentation URL must be publicly accessible for submission.
 

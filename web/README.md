@@ -1,35 +1,37 @@
 # Microjobs.sr Web Application
 
-Microjobs.sr is a local-first micro-jobs and talent marketplace for Suriname. The web application connects people who need work done with people who have useful skills, allowing users to create profiles, discover talent, post and apply for jobs, showcase projects, and communicate directly.
+Microjobs.sr is a locally focused micro-jobs and talent marketplace for Suriname. The web application connects people who need work done with people who have useful skills, allowing users to create profiles, discover talent, post and apply for jobs, collaborate on projects, and communicate directly.
 
 This directory contains the complete Next.js web application for Microjobs.sr.
 
 ## Tech Stack
 
-| Layer            | Technology                          |
-| ---------------- | ----------------------------------- |
-| Framework        | Next.js 16 with App Router          |
-| UI               | React                               |
-| Language         | TypeScript                          |
-| Styling          | Tailwind CSS                        |
-| Animation        | Framer Motion                       |
-| Icons            | Lucide React                        |
-| ORM              | Prisma 7                            |
-| Database         | PostgreSQL                          |
-| Database Hosting | Neon                                |
-| Authentication   | Custom session-based authentication |
-| Password Hashing | bcrypt                              |
-| Runtime          | Node.js                             |
-| Deployment       | Vercel                              |
+| Layer                   | Technology                               |
+| ----------------------- | ---------------------------------------- |
+| Framework               | Next.js 16 with App Router               |
+| UI                      | React                                    |
+| Language                | TypeScript                               |
+| Styling                 | Tailwind CSS                             |
+| Animation               | Framer Motion                            |
+| Icons                   | Lucide React                             |
+| ORM                     | Prisma 7                                 |
+| Database                | PostgreSQL                               |
+| Database Hosting        | Neon                                     |
+| Authentication          | Custom session-based authentication      |
+| Password Hashing        | bcryptjs                                 |
+| Runtime                 | Node.js                                  |
+| Deployment              | Vercel                                   |
+| Artificial Intelligence | Google Gemini                            |
+| AI Integration          | Vercel AI SDK and Google Gemini REST API |
 
 ## Prerequisites
 
-Before running the application locally, install:
+Before running the application locally, ensure you have:
 
-* Node.js 22 or later
+* Node.js 22.12.0+ (22.x) or Node.js 24.x
 * npm
-* PostgreSQL-compatible database
 * Git
+* A PostgreSQL database
 
 A Neon PostgreSQL database can be used for development and production.
 
@@ -53,27 +55,34 @@ cp .env.example .env
 Configure the database connection:
 
 ```env
-DATABASE_URL="your-neon-database-url"
+DATABASE_URL="your-neon-pooled-database-url"
 DIRECT_URL="your-neon-direct-database-url"
 ```
+Use the pooled connection for application queries and the direct connection for Prisma migrations.
 
-Do not commit `.env` or any file containing real database credentials.
+Configure the optional AI features:
+
+```env
+GOOGLE_GENERATIVE_AI_API_KEY=""
+AI_MODEL="gemini-3.1-flash-lite"
+SMART_JOB_MATCHING_ENABLED="false"
+SPAM_FILTER_ENABLED="false"
+RECRUITMENT_FILTER_ENABLED="false"
+```
+
+All three AI features share the same API key and AI model.
+
+Set the respective feature flags to `true` to enable the AI features. Smart Job Matching has a fixed daily usage limit of 300 actions.
+
+Use only fictional test data with the free API.
+
+Do not commit `.env` or any file containing real credentials or API keys.
 
 ## Database Setup
 
-Generate the Prisma client:
+The Prisma client is generated automatically during `npm install`.
 
-```bash
-npx prisma generate
-```
-
-Apply development migrations:
-
-```bash
-npx prisma migrate dev
-```
-
-For a deployed environment, apply existing migrations with:
+Apply the existing database migrations:
 
 ```bash
 npx prisma migrate deploy
@@ -81,12 +90,14 @@ npx prisma migrate deploy
 
 Useful Prisma commands:
 
-```bash
-npx prisma generate
-npx prisma migrate dev --name your-migration
-npx prisma migrate deploy
-npx prisma studio
-```
+| Command                                        | Purpose                                   |
+| ---------------------------------------------- | ----------------------------------------- |
+| `npx prisma generate`                          | Generate the Prisma client.               |
+| `npx prisma migrate deploy`                    | Apply existing migrations.                |
+| `npx prisma migrate dev --name your-migration` | Create and apply a development migration. |
+| `npx prisma studio`                            | Inspect and manage database records.      |
+
+Use `prisma migrate dev` only when making schema changes in a development database.
 
 ## Development
 
@@ -160,7 +171,6 @@ Each user can maintain a profile containing information such as:
 * Location
 * Biography
 * Skills
-* Projects
 
 Profiles are used throughout the platform to help users discover and evaluate talent.
 
@@ -174,9 +184,8 @@ Users can view:
 * Skills
 * Biography
 * Location
-* Projects
 
-Users can also start a conversation from a talent profile.
+Users can also start a conversation or create a collaboration or mentorship project from a talent profile.
 
 ### Jobs
 
@@ -191,20 +200,18 @@ Users can create jobs containing:
 Jobs follow a basic lifecycle:
 
 ```text
-Created
+Job created as OPEN
    ↓
-Open
+Users can submit applications
    ↓
-Applications
+Owner can accept or reject applications
    ↓
-Accepted / Rejected
-   ↓
-Closed
+Job can be closed or reopened
 ```
 
 ### Applications
 
-Users can apply to jobs with an optional message.
+Users can apply to open jobs and track the status of their applications.
 
 The application system prevents duplicate applications to the same job.
 
@@ -212,23 +219,21 @@ Applications can be reviewed by the job owner and managed through the applicatio
 
 ### Projects
 
-Users can create projects and showcase them as part of their profile.
+Users can create collaboration or mentorship projects, invite other users, and manage invitation responses.
 
-Projects provide evidence of practical skills and allow users to demonstrate work rather than relying only on written skill descriptions.
+Project owners and accepted members can communicate through a shared group chat.
 
 ### Messaging
 
-Microjobs provides direct messaging between users.
+Microjobs supports:
 
-The messaging system uses conversations shared between two users.
+* Direct conversations between users
+* Job application chats
+* Project group chats
 
-The application prevents:
+The application prevents self-messaging and starting conversations with inactive users. Existing direct conversations are reused.
 
-* Self-messaging
-* Duplicate conversations
-* Messaging inactive users
-
-Messages are associated with their conversation and sender.
+Messages are associated with their conversation and sender. Access is restricted to authorized participants.
 
 ### Dashboard
 
@@ -275,6 +280,20 @@ The admin system provides access to:
 
 Admin pages perform authorization on the server, so knowing the `/admin` URL alone does not grant access.
 
+### AI Features
+
+Microjobs.sr integrates three AI-powered features using a shared Google Gemini model.
+
+| Feature            | Description                                                      |
+| ------------------ | ---------------------------------------------------------------- |
+| Smart Job Matching | Matches open jobs with a user's CV and profile.                  |
+| Talent Spam Filter | Identifies and filters potentially spam-related talent profiles. |
+| Recruitment Filter | Identifies documented applicant skills against job requirements. |
+
+AI processing is performed server-side. Results are AI-generated estimates and support users without replacing human judgment.
+
+For detailed technical documentation, see the `docs` directory.
+
 ## Application Structure
 
 ```text
@@ -285,16 +304,18 @@ web/
 │
 ├── public/
 │   ├── images/
-│   └── Microjobs logos
+│   └── Logo files
 │
 ├── src/
 │   ├── app/
 │   │   ├── actions/
 │   │   ├── admin/
+│   │   ├── api/
 │   │   ├── dashboard/
 │   │   ├── jobs/
 │   │   ├── listings/
 │   │   ├── login/
+│   │   ├── matches/
 │   │   ├── messages/
 │   │   ├── profile/
 │   │   ├── projects/
@@ -308,6 +329,7 @@ web/
 │   │   ├── dashboard/
 │   │   ├── jobs/
 │   │   ├── layout/
+│   │   ├── matching/
 │   │   ├── messages/
 │   │   ├── projects/
 │   │   ├── sections/
@@ -315,13 +337,16 @@ web/
 │   │   └── ui/
 │   │
 │   ├── data/
+│   ├── generated/prisma/
 │   ├── hooks/
 │   ├── i18n/
 │   └── lib/
+│       └── ai/
 │
 ├── .env.example
 ├── next.config.mjs
 ├── package.json
+├── package-lock.json
 ├── postcss.config.mjs
 ├── prisma.config.ts
 ├── tsconfig.json
@@ -332,33 +357,19 @@ The application follows a modular structure where routes, server actions, reusab
 
 ## Database
 
-The application uses Prisma as its ORM and PostgreSQL as its database.
+The application uses Prisma as its ORM and PostgreSQL as its database, hosted through Neon.
 
-The main domain relationships include:
+The database stores user accounts, profiles, sessions, jobs, applications, projects, conversations, messages, and Smart Job Matching data.
 
-```text
-User
- ├── Jobs
- ├── Applications
- ├── Projects
- ├── Sessions
- ├── Conversations
- │     └── Messages
- └── Profile information
-```
+Database constraints and server-side validation help maintain data integrity and enforce application rules.
 
-Important application and database rules include:
-
-* One application per job
-* No duplicate conversations
-* No self-messaging
-* Inactive users cannot be contacted
-* Inactive accounts cannot log in
-* Admin routes require administrative access
+For the complete database structure, see `prisma/schema.prisma` and the database documentation in the `docs` directory.
 
 ## Deployment
 
 The web application is deployed using Vercel.
+
+The Vercel project uses `web` as its Root Directory and Next.js as its framework preset.
 
 The production architecture is:
 
@@ -380,7 +391,7 @@ Production environment variables are configured through the deployment platform 
 
 The deployed application is available at:
 
-https://microjobs-sr.vercel.app/
+https://microjobs-sr-zeta.vercel.app/
 
 ## Security Considerations
 
@@ -388,12 +399,13 @@ The application follows several basic security practices:
 
 * Passwords are hashed using bcrypt.
 * Authentication sessions use HTTP-only cookies.
-* Database credentials are stored in environment variables.
-* `.env` files are excluded from version control.
+* Database credentials and AI API keys are stored in environment variables.
+* Local `.env` files are excluded from version control.
 * Admin authorization is performed server-side.
-* Inactive accounts cannot authenticate.
-* Inactive users cannot be contacted.
-* Duplicate applications and conversations are prevented.
+* Inactive accounts cannot log in.
+* Conversation access is restricted to authorized participants.
+* Duplicate job applications are prevented by database constraints.
+* AI processing and API credentials remain server-side.
 
 ## Build Verification
 
@@ -403,14 +415,12 @@ The application can be verified with:
 npm run build
 ```
 
-The current production build completes successfully and generates all application routes.
-
 ## Repository Structure
 
 The repository separates the application from the documentation site:
 
 ```text
-microjobs-sr revised/
+microjobs.sr/
 ├── docs/    # Astro + Starlight documentation
 ├── web/     # Next.js web application
 └── README.md

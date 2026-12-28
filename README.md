@@ -5,19 +5,21 @@
 <h1 align="center">Microjobs.sr</h1>
 
 <p align="center">
-  A local-first micro-jobs and talent marketplace for Suriname.
+  A locally focused micro-jobs and talent marketplace for Suriname.
   <br>
   Find work. Find talent. Connect. Get things done.
 </p>
 
 <p align="center">
-  <a href="https://microjobs-sr.vercel.app/"><strong>Live Application →</strong></a>
+  <a href="https://microjobs-sr-zeta.vercel.app/"><strong>Live Application →</strong></a>
+  &nbsp; | &nbsp;
+  <a href="https://microjobs-sr-71ry.vercel.app/"><strong>Project Documentation →</strong></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-active-brightgreen?style=flat-square" alt="status">
   <img src="https://img.shields.io/badge/platform-web-blue?style=flat-square" alt="platform">
-  <img src="https://img.shields.io/badge/AI-Gemma%204-8A2BE2?style=flat-square" alt="AI">
+  <img src="https://img.shields.io/badge/AI-Google%20Gemini-8A2BE2?style=flat-square" alt="AI">
   <img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="license">
 </p>
 
@@ -38,9 +40,9 @@
 | Language       | [TypeScript](https://www.typescriptlang.org/)                                                                                                               |
 | ORM            | [Prisma](https://www.prisma.io/)                                                                                                                            |
 | Database       | [PostgreSQL](https://www.postgresql.org/) via [Neon](https://neon.tech/)                                                                                    |
-| AI             | [Gemma 4](https://ai.google.dev/gemma) through the Gemini API, with the [AI SDK](https://ai-sdk.dev/) and [Zod](https://zod.dev/)                          |
+| AI             | [Google Gemini](https://ai.google.dev/) via the Gemini API, [AI SDK](https://ai-sdk.dev/), and [Zod](https://zod.dev/)                                      |
 | PDF reading    | [unpdf](https://github.com/unjs/unpdf)                                                                                                                      |
-| Authentication | Custom session-based authentication with [bcrypt](https://www.npmjs.com/package/bcrypt)                                                                     |
+| Authentication | Custom session-based authentication with [bcryptjs](https://www.npmjs.com/package/bcryptjs)                                                                 |
 | Hosting        | [Vercel](https://vercel.com/)                                                                                                                               |
 
 </div>
@@ -78,19 +80,13 @@ Have a skill? Find a job and apply.
 
 ## Core Features
 
-### AI Job Matching
+### AI Features
 
-Users open **Jobs for you** (`/matches`), upload a CV as a PDF or use only their profile, and see every open job with the best matches first.
+Microjobs.sr integrates three AI-powered features using a shared Google Gemini model.
 
-* The server takes the text out of the PDF, removes email addresses and phone numbers it recognizes, and sends the rest to Gemma 4.
-* Gemma reads the CV into a work summary, skills, experience, education, and languages. The PDF itself is never stored.
-* Each open job gets a score from 0 to 100 and a short reason in English and Dutch, shown as **Strong**, **Good**, or **Possible match**.
-* Scores are saved and reused. Only new jobs, or all jobs after a profile or CV change, are scored again.
-* Jobs the user already applied to stay in the list, locked and marked **You already applied**.
-* The top three matches appear on the Dashboard under **Recommended Jobs**.
-* Skills found in the CV can be added to the profile with one click.
-* Without an API key, or when the AI is unavailable, jobs are ranked by shared skills.
-* Daily limits apply per user and for the whole site.
+* **Smart Job Matching** — Matches open jobs with a user's CV and profile, providing personalized recommendations and match explanations.
+* **Talent Spam Filter** — Identifies and filters potentially spam-related talent profiles.
+* **Recruitment Filter** — Identifies documented applicant skills against job requirements to support application review.
 
 ### Profiles
 
@@ -112,7 +108,11 @@ The job owner can:
 * Accept or reject applicants, and change that decision later.
 
 ```text
-Created → Open → Applications → Accepted or Rejected → Closed
+Created as OPEN
+   ↓
+Applications and applicant review
+   ↓
+Job can be closed or reopened
 ```
 
 ### Applications
@@ -141,7 +141,7 @@ A live chat with the conversation list next to the open chat.
 * Failed messages can be sent again without creating duplicates.
 * On phones, the list and the chat are separate screens.
 
-The system prevents self messaging, duplicate conversations, messaging inactive users, and access by anyone outside the conversation.
+The system prevents self-messaging and starting conversations with inactive users. Existing direct conversations are reused, and access is restricted to authorized participants.
 
 ### Notifications
 
@@ -158,7 +158,7 @@ The message icon shows the real unread count and the latest conversations.
 A single workspace bringing together:
 
 * Profile card
-* AI job matching banner and recommended jobs
+* Recommended jobs and AI job matching banner when enabled
 * Live marketplace stats: profile views, open job matches, and response rate over the last 7 days
 * Current projects, requests sent, and listings
 * Messages and notifications
@@ -234,16 +234,16 @@ User ── ProfileView
 User ── Sessions
 ```
 
-The database also stores AI usage for daily limits, read status for group chats, error logs, and blacklisted names.
+The database also stores AI usage for Smart Job Matching and read status for group chats. Models for error logging and name blacklisting exist but are not currently used.
 
 ### Rules enforced at the application and database level
 
-* One application per job
-* No duplicate conversations
-* No self messaging
-* Inactive users cannot be contacted
+* One application per user per job
+* Existing direct conversations are reused
+* No self-messaging
+* New conversations cannot be started with inactive users
 * Inactive accounts cannot log in
-* Only conversation members can read or send messages
+* Only authorized conversation participants can read or send messages
 * Only the project owner and invited people can open a project
 * Only the job owner can edit a job or see its applicants
 * Admin routes require admin access
@@ -267,7 +267,7 @@ microjobs.sr/
 │   │   │   ├── jobs/             Job list, details, create, and edit
 │   │   │   ├── listings/
 │   │   │   ├── login/
-│   │   │   ├── matches/          AI job matching
+│   │   │   ├── matches/          Job recommendations and optional AI matching
 │   │   │   ├── messages/         Chat list and conversations
 │   │   │   ├── profile/
 │   │   │   ├── projects/
@@ -294,7 +294,7 @@ microjobs.sr/
 │   │   ├── hooks/
 │   │   ├── i18n/
 │   │   └── lib/
-│   │       └── ai/               Model choice, CV reading, scoring, limits
+│   │       └── ai/               Shared AI configuration, processing, and caching
 │   │
 │   ├── prisma/
 │   │   ├── schema.prisma
@@ -318,13 +318,13 @@ microjobs.sr/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Nikhcodes/microjobs.sr.git
+git clone https://github.com/99syukhi/microjobs.sr.git
 cd microjobs.sr/web
 ```
 
 ### 2. Install dependencies
 
-Node.js 22 or newer is required.
+Node.js 22.12.0+ (22.x) or Node.js 24.x is required.
 
 ```bash
 npm install
@@ -338,22 +338,25 @@ Create a `.env` file inside `web/` (you can copy `web/.env.example`):
 DATABASE_URL="your-neon-pooled-database-url"
 DIRECT_URL="your-neon-direct-database-url"
 
-# AI job matching. Create a key at https://aistudio.google.com/apikey
+# AI Configuration
 GOOGLE_GENERATIVE_AI_API_KEY=""
+AI_MODEL="gemini-3.1-flash-lite"
 
-# Set to "true" only when billing is active on the Google project of this key
-GOOGLE_AI_BILLING=""
+# Smart Job Matching
+SMART_JOB_MATCHING_ENABLED="false"
 
-# Optional. Default: gemma-4-31b-it (gemma-4-26b-a4b-it is the other option)
-AI_MODEL=""
+# Talent Spam Filter
+SPAM_FILTER_ENABLED="false"
 
-# Optional. Maximum AI requests per 24 hours for the whole site. Default: 300
-AI_DAILY_LIMIT=""
+# Recruitment Filter
+RECRUITMENT_FILTER_ENABLED="false"
 ```
 
 Use `sslmode=verify-full` in the database URLs to avoid the SSL warning from the `pg` library.
 
-Without a Google key the site still works; job matching falls back to comparing skills.
+All three AI features share the same API key and AI model. The core application works without an API key.
+
+Set the respective feature flags to `true` to enable the AI features. Smart Job Matching has a fixed daily usage limit of 300 actions.
 
 > Never commit `.env` or other files containing real credentials.
 
@@ -362,6 +365,8 @@ Without a Google key the site still works; job matching falls back to comparing 
 ```bash
 npx prisma generate
 ```
+
+The Prisma client is automatically generated during `npm install`.
 
 ### 5. Apply database migrations
 
@@ -470,7 +475,7 @@ The production application is located inside the `web/` directory, so the Vercel
 Root Directory: web
 ```
 
-Add the same environment variables as in `.env` to the Vercel project.
+Configure the environment variables in the Vercel project using the appropriate production values.
 
 **Apply new migrations to the production database before deploying code that uses them**, or pages that read the new tables will fail:
 
@@ -496,33 +501,30 @@ Neon PostgreSQL
 
 ### Production
 
-https://microjobs-sr.vercel.app/
+https://microjobs-sr-zeta.vercel.app/
 
 <br>
 
 ## AI Privacy and Terms
 
-* Matching stays off until a user uploads a CV or chooses **Match with my profile**.
-* The account name and email are not sent to the AI, but anything written in the CV text is.
-* CV data is not shown on public profiles, except skills the user adds to their profile.
-* **Delete CV data and matches** removes everything and turns matching off.
-* Without billing on the Google project, Google may use and review what is sent. Activate billing before real users upload CVs, then set `GOOGLE_AI_BILLING="true"`.
-* Google's Gemini API terms do not allow use in services that people under 18 are likely to access.
+* AI processing is performed server-side.
+* AI results are estimates and do not replace human judgment.
+* The original CV file is not stored.
+* Users can delete their CV data and job matches.
+* Use only fictional test data with the free API.
+
+Review Google's [Gemini API Terms of Service](https://ai.google.dev/gemini-api/terms) before enabling AI features for real users.
 
 <br>
 
 ## Repositories
 
-The project is maintained across two repositories for different purposes.
+Microjobs.sr was originally developed in the Nikhcodes repository and later extended with AI-powered features in a separate repository.
 
-| Repository                     | Purpose                                            |
-| ------------------------------ | -------------------------------------------------- |
-| `dwanndanoe-create/thestooges` | Course and teacher-facing repository               |
-| `Nikhcodes/microjobs.sr`       | Personal repository used for production deployment |
-
-The course repository is the repository used for submission and review.
-
-The personal repository is used as the production/deployment source.
+| Repository               | Purpose                           |
+| ------------------------ | --------------------------------- |
+| `Nikhcodes/microjobs.sr` | Original Microjobs.sr project     |
+| `99syukhi/microjobs.sr`  | Extended project with AI features |
 
 <br>
 
@@ -533,7 +535,9 @@ The core marketplace is working, covering:
 * Sign up and login
 * User profiles with CV-based skill suggestions
 * Talent discovery
-* AI job matching
+* Smart Job Matching
+* Talent Spam Filter
+* Recruitment Filter
 * Jobs with editing, closing, and applicant review
 * Applications with accept and reject
 * Projects with teams and invitations
@@ -621,7 +625,7 @@ Something human.
 <p align="center">
   <strong>Built for Suriname, built with intention.</strong>
   <br><br>
-  <a href="https://microjobs-sr.vercel.app/"><strong>Visit Microjobs.sr →</strong></a>
+  <a href="https://microjobs-sr-zeta.vercel.app/"><strong>Visit Microjobs.sr →</strong></a>
   <br><br>
-  <sub>Made with Next.js, Prisma, PostgreSQL, Neon, Gemma, and a questionable amount of coffee.</sub>
+  <sub>Made with Next.js, Prisma, PostgreSQL, Neon, Google Gemini, and a questionable amount of coffee.</sub>
 </p>

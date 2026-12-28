@@ -16,6 +16,8 @@ The public Jobs page displays only jobs whose status is **OPEN**, with the newes
 
 > The visible **Search jobs...** field is not connected to filtering yet. Typing in it currently does not change the job list.
 
+When Smart Job Matching is enabled, users can also receive AI-powered job recommendations based on their profile and optional CV. See [Smart Job Matching](/job-matching/).
+
 ## Apply for a job
 
 You must be logged in before an application can be submitted.
@@ -87,6 +89,8 @@ Accepting someone opens a chat in **Messages** with the title of the job, for th
 
 New applications appear under the bell on the Dashboard, which refreshes every 30 seconds. They count as read once the owner opens the listing.
 
+When enabled, the [Recruitment Filter](/recruitment-filter/) helps job owners review applications based on documented required skills.
+
 ## Job lifecycle
 
 ~~~text
@@ -117,7 +121,9 @@ The Talent area is the worker-discovery side of the marketplace.
 
 Unlike the Jobs search field, the Talent search is connected to filtering.
 
-Only active users appear in Talent results. A user cannot message themselves, create a project with themselves, or contact an inactive account.
+Only active users appear in Talent results. Users cannot start conversations with themselves or inactive accounts, or invite themselves or inactive accounts to projects.
+
+When enabled, the [Talent Spam Filter](/talent-spam-filter/) helps identify and filter potentially spam-related profiles.
 
 ## Relevant files
 

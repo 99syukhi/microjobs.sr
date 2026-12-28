@@ -5,7 +5,7 @@ description: Build, configure, and deploy Microjobs.sr with Vercel and Neon.
 
 The production Microjobs.sr application is deployed from the **web** directory to Vercel and connects to a Neon PostgreSQL database.
 
-Production application: [https://microjobs-sr.vercel.app/](https://microjobs-sr.vercel.app/)
+Production application: [https://microjobs-sr-zeta.vercel.app/](https://microjobs-sr-zeta.vercel.app/)
 
 ## Deployment architecture
 
@@ -21,14 +21,12 @@ Prisma PostgreSQL adapter
 Neon PostgreSQL database
 ~~~
 
-## Repository roles
+## Repository
 
-| Repository | Purpose |
-| --- | --- |
-| dwanndanoe-create/thestooges | Course submission and teacher-facing repository |
-| Nikhcodes/microjobs.sr | Personal repository used as the production deployment source |
+The Microjobs.sr project repository is available on GitHub: 
+[99syukhi/microjobs.sr](https://github.com/99syukhi/microjobs.sr)
 
-Confirm which repository Vercel is connected to before expecting a Git push to update production.
+The repository contains both the Next.js web application and the Astro documentation website.
 
 ## Production requirements
 
@@ -41,6 +39,8 @@ Confirm which repository Vercel is connected to before expecting a Git push to u
 ## Prepare the database
 
 Use the production database's pooled connection for **DATABASE_URL** and direct connection for **DIRECT_URL**.
+
+Ensure that the migration environment uses the production database's DIRECT_URL before applying production migrations.
 
 Before the application expects a new schema, apply committed migrations from the **web** directory:
 
@@ -63,18 +63,29 @@ Run migration commands in a controlled environment. Back up important data first
 web
 ~~~
 
-5. Keep the framework preset as **Next.js**.
-6. Add these environment variables:
+5. Select **Next.js** as the framework preset.
+6. Add the following environment variables:
 
-~~~text
-DATABASE_URL="your-production-pooled-postgresql-url"
-DIRECT_URL="your-production-direct-postgresql-url"
-~~~
+| Name                           | Value                                       |
+| ------------------------------ | ------------------------------------------- |
+| `DATABASE_URL`                 | Production pooled PostgreSQL connection string |
+| `DIRECT_URL`                   | Production direct PostgreSQL connection string |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Your Google API key, if AI features are enabled |
+| `AI_MODEL`                     | `gemini-3.1-flash-lite`                     |
+| `SMART_JOB_MATCHING_ENABLED`   | `false`                                     |
+| `SPAM_FILTER_ENABLED`          | `false`                                     |
+| `RECRUITMENT_FILTER_ENABLED`   | `false`                                     |
 
-7. Add the variables to **Production** and, when used, separate Preview and Development environments.
+The three AI features use the same API key and AI model. Set the respective feature flags to `true` to enable the AI features in an appropriately configured environment.
+
+Use only fictional data when testing AI features with the free API. Leave the Google API key unset in public environments involving real user data until appropriate data-processing arrangements are in place.
+
+7. Configure the variables for **Production** and, when applicable, separate **Preview** and **Development** environments.
 8. Select **Deploy**.
 
-Vercel runs the project's npm install and Next.js build from the **web** directory. The package's **postinstall** script also generates the Prisma client.
+Vercel installs the dependencies and runs the Next.js build from the **web** directory. The application's **postinstall** script generates the Prisma Client.
+
+Changes to environment variables require a new deployment before they take effect.
 
 ## Environment separation
 
@@ -108,8 +119,8 @@ The build can succeed without proving every database feature works. Test registr
 1. Test the change locally.
 2. Run **npm run build** in **web**.
 3. Commit the source code and any required migration files.
-4. Push to the Git branch connected to Vercel.
-5. Apply database migrations when the schema changed.
+4. Apply committed database migrations when the schema has changed.
+5. Push to the Git branch connected to Vercel.
 6. Wait for the Vercel deployment to succeed.
 7. Open the production URL and perform a short functional test.
 
@@ -127,6 +138,11 @@ The build can succeed without proving every database feature works. Test registr
 - Messages can be sent and marked as read.
 - Administrator routes reject normal users.
 - Logos, fonts, and responsive layouts load correctly.
+- Smart Job Matching works with profile data and a fictional PDF CV when enabled.
+- Talent Spam Filter works correctly when enabled.
+- Recruitment Filter displays documented skills and supporting evidence when enabled.
+- AI service failures are handled without preventing normal application usage.
+- API keys are not exposed to the browser.
 
 ## Deploy the documentation separately
 
@@ -140,7 +156,7 @@ npm install
 npm run build
 ~~~
 
-The generated static output is written to **docs/dist**. If deploying the documentation as a separate Vercel project, use **docs** as that project's Root Directory.
+The generated static output is written to **docs/dist**. If deploying the documentation as a separate Vercel project, use **docs** as the Root Directory and **Astro** as the framework preset.
 
 ## Troubleshooting
 
@@ -167,6 +183,16 @@ The main site must use **web** as Root Directory. The documentation site must us
 ### Local code works but production does not
 
 Compare environment variables, migration status, Node.js runtime, case-sensitive file names, and build logs. Do not copy a local **.env** file into Git.
+
+### AI features are unavailable
+
+Check that **GOOGLE_GENERATIVE_AI_API_KEY** and **AI_MODEL** are configured in the correct Vercel environment.
+
+Check that the respective feature flags are enabled.
+
+Review the server logs for API errors, timeouts, and quota-related issues.
+
+Redeploy the application after changing environment variables in Vercel.
 
 ## Security and readiness notes
 

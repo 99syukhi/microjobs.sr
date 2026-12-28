@@ -10,8 +10,8 @@ Microjobs.sr uses PostgreSQL through Neon. Prisma 7 defines the schema, generate
 The project uses two database environment variables:
 
 ~~~text
-DATABASE_URL="your-pooled-postgresql-url"
-DIRECT_URL="your-direct-postgresql-url"
+DATABASE_URL="your-neon-pooled-database-url"
+DIRECT_URL="your-neon-direct-database-url"
 ~~~
 
 | Variable | Used by | Purpose |
@@ -29,7 +29,13 @@ User
 ├── Job ── JobApplication ── User
 ├── Project ── ProjectMember ── User
 ├── Conversation ── Message
-└── Profile fields: bio, location, skills
+│   └── ConversationRead
+├── ProfileView
+├── Profile fields: bio, location, skills
+│
+├── MatchProfile
+├── JobMatch ── Job
+└── AiUsage
 
 Supporting models
 ├── BlacklistedName
@@ -38,101 +44,25 @@ Supporting models
 
 ## Models
 
-### User
+| Model | Purpose |
+| --- | --- |
+| User | Stores account information, profile details, skills, and access flags. |
+| Session | Stores authentication tokens and expiration timestamps. |
+| Job | Stores job listings, requirements, budgets, and statuses. |
+| JobApplication | Connects applicants to jobs and tracks application decisions. |
+| Project | Stores collaboration and mentorship projects. |
+| ProjectMember | Tracks project invitations and membership statuses. |
+| Conversation | Stores direct conversations, job application chats, and project group chats. |
+| Message | Stores messages and their sender, timestamp, and read status. |
+| ConversationRead | Tracks individual read states in project group chats. |
+| ProfileView | Tracks profile visits by logged-in users. |
+| MatchProfile | Stores private CV summaries and extracted career information. |
+| JobMatch | Stores AI-generated job matching scores, explanations, skills, and fingerprints. |
+| AiUsage | Tracks Smart Job Matching usage for daily limits. |
+| BlacklistedName | Reserved for name blacklisting; not currently used. |
+| ErrorLog | Reserved for error logging; not currently used. |
 
-Stores account and profile information:
-
-- Unique email address.
-- bcrypt password hash.
-- Administrator and active-account flags.
-- Name, optional biography, optional location, and skill list.
-- Creation and update timestamps.
-
-The User is connected to jobs, applications, projects, memberships, sessions, conversations, and messages.
-
-### Session
-
-Stores login sessions:
-
-- Unique random token.
-- User relationship.
-- Expiration timestamp.
-- Creation timestamp.
-
-Deleting a User deletes related Session records through cascade behavior.
-
-### Job
-
-Stores marketplace listings:
-
-- Title and description.
-- Positive whole-number budget stored as an integer.
-- Optional location and a PostgreSQL text-array of skills.
-- OPEN or CLOSED status.
-- Creator relationship.
-- Creation and update timestamps.
-
-### JobApplication
-
-Connects a User to a Job:
-
-- Optional message field.
-- PENDING, ACCEPTED, or REJECTED status.
-- Job and applicant relationships.
-- Creation and update timestamps.
-
-The combined **jobId + userId** value is unique, so one user cannot create two applications for the same job.
-
-### Project
-
-Stores collaboration and mentorship projects:
-
-- Title and description.
-- COLLABORATION or MENTORSHIP type.
-- ACTIVE, COMPLETED, or ARCHIVED status.
-- Creator relationship.
-- Member relationships.
-- Creation and update timestamps.
-
-### ProjectMember
-
-Connects an invited User to a Project:
-
-- MEMBER role.
-- PENDING, ACCEPTED, or DECLINED status.
-- Project and user relationships.
-- Creation and update timestamps.
-
-The combined **projectId + userId** value is unique.
-
-### Conversation
-
-Stores a one-to-one conversation:
-
-- Starter User.
-- Receiver User.
-- Related Message records.
-- Creation and update timestamps.
-
-The server action searches both participant directions before creating a conversation. Duplicate prevention is currently implemented in application code rather than a database uniqueness constraint.
-
-### Message
-
-Stores direct messages:
-
-- Text content.
-- Conversation relationship.
-- Sender relationship.
-- Creation timestamp.
-- Optional read timestamp.
-
-### BlacklistedName
-
-Stores a unique name and an optional reason. The model exists in the schema but is not currently connected to registration or an administrator screen.
-
-### ErrorLog
-
-Provides fields for an error message, stack trace, path, request method, and timestamp. The model exists in the schema, but current application code does not write error records to it.
+The complete model definitions, fields, and relationships are available in **web/prisma/schema.prisma**.
 
 ## Enums
 
@@ -155,8 +85,13 @@ Important schema protections include:
 - One ProjectMember for each project-and-user pair.
 - Indexes on active users, job and project status, foreign keys, message timestamps, and conversation timestamps.
 - Cascade deletion for related records when their owning User, Job, Project, or Conversation is deleted.
+- One JobMatch for each user-and-job pair.
+- One ConversationRead for each conversation-and-user pair.
+- One ProfileView for each profile-and-visitor pair per day.
+- One MatchProfile per user.
+- One associated conversation per job application or project.
 
-Business rules such as no self-messaging, no self-application, no self-project invitation, and no contact with inactive users are enforced by server actions.
+Business rules such as no self-messaging, no self-application, no self-project invitation, and restrictions on starting conversations or inviting inactive users are enforced by server actions.
 
 ## Prisma client
 
@@ -172,43 +107,13 @@ The shared runtime client is created in **web/src/lib/prisma.ts** with the Postg
 
 Run all commands from the **web** directory.
 
-### Generate the Prisma client
-
-~~~powershell
-npx prisma generate
-~~~
-
-Run this after changing the Prisma schema or installing dependencies.
-
-### Apply existing migrations
-
-~~~powershell
-npx prisma migrate deploy
-~~~
-
-Use this for a fresh database, shared environment, or production database when migrations already exist.
-
-### Create a development migration
-
-~~~powershell
-npx prisma migrate dev --name describe_your_change
-~~~
-
-Use this only against a development database when intentionally changing the schema.
-
-### Inspect and edit data
-
-~~~powershell
-npx prisma studio
-~~~
-
-Prisma Studio is useful for reviewing test data and assigning the first administrator.
-
-### Validate the schema
-
-~~~powershell
-npx prisma validate
-~~~
+| Command | Purpose |
+| --- | --- |
+| `npx prisma generate` | Generate the Prisma client. |
+| `npx prisma migrate deploy` | Apply existing database migrations. |
+| `npx prisma migrate dev --name describe_your_change` | Create and apply a development migration. |
+| `npx prisma studio` | Inspect and manage database records. |
+| `npx prisma validate` | Validate the Prisma schema. |
 
 ## Safe database workflow
 

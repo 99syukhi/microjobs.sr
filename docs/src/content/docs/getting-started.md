@@ -16,8 +16,7 @@ A single account can perform both roles:
 ## Open the website
 
 The production website is available at:
-
-[https://microjobs-sr.vercel.app/](https://microjobs-sr.vercel.app/)
+[https://microjobs-sr-zeta.vercel.app/](https://microjobs-sr-zeta.vercel.app/)
 
 From the homepage, you can:
 
@@ -58,16 +57,20 @@ If the email address, password, or account status is incorrect, the website disp
 
 The Dashboard is the main workspace after login. It provides access to:
 
+- **Find jobs that fit you** — find jobs matched to your CV and profile when Smart Job Matching is enabled and AI is configured.
+- **Profile card** — view your profile information, skills, and CV details.
 - **Find jobs** — browse open job listings.
 - **Find talent** — search active user profiles.
 - **Post a job** — publish a new job listing.
 - **Create project** — choose a person and invite them to a collaboration or mentorship project.
-- **Current Projects** — open projects you created or joined.
+- **Complete your profile** — track profile completion and identify missing information.
+- **Your marketplace stats** — view profile views, open job matches, and response rate after completing your profile.
+- **Current Projects** — open active projects you created or joined.
 - **Requests Sent** — review jobs you applied for.
 - **My Listings** — review jobs you posted.
-- **Recommended Jobs** — see recent open jobs that you have not applied for.
+- **Recommended Jobs** — view up to three recommended open jobs.
 - **Messages** — open conversations with other users.
-- **Notifications** — review pending project invitations.
+- **Notifications** — review job application updates and project invitations.
 - **Account menu** — view your profile, edit it, or log out.
 
 ## Complete your profile
@@ -98,23 +101,38 @@ Logging out deletes the current session from the database and removes the sessio
 
 The main application is inside the **web** folder. Do not use Live Server and do not try to open an HTML file directly.
 
-1. Extract the project ZIP file.
-2. Open Visual Studio Code.
-3. Select **File → Open Folder**.
-4. Open the **thestooges/web** folder.
-5. Select **Terminal → New Terminal**.
-6. Run the following commands:
+### Prerequisites
+
+- Node.js 22.12.0+ (22.x) or Node.js 24.x
+- npm
+- Git
+- A PostgreSQL database
+
+### Installation and Setup
+
+1. Open a terminal and clone the repository:
 
 ~~~powershell
+git clone https://github.com/99syukhi/microjobs.sr.git
+~~~
+
+2. Open Visual Studio Code.
+3. Select **File → Open Folder**.
+4. Open the cloned **microjobs.sr** folder.
+5. Select **Terminal → New Terminal**.
+6. Navigate to the **web** directory and run the following commands:
+
+~~~powershell
+cd web
 npm install
 Copy-Item .env.example .env
 ~~~
 
-7. Open **web/.env** and enter development database connections:
+7. Open **web/.env** and enter the development database connections:
 
 ~~~text
-DATABASE_URL="your-pooled-postgresql-url"
-DIRECT_URL="your-direct-postgresql-url"
+DATABASE_URL="your-neon-pooled-database-url"
+DIRECT_URL="your-neon-direct-database-url"
 ~~~
 
 Use a development database and never commit the **.env** file.
@@ -136,12 +154,41 @@ npm run dev
 
 Press **Ctrl + C** in the terminal to stop the development server.
 
+For additional database commands and production build instructions, see [Database](/database/) and [Deployment](/deployment/).
+
+## AI Configuration
+
+Microjobs.sr uses a shared Google Gemini model for Smart Job Matching, Talent Spam Filter, and Recruitment Filter.
+
+Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) and configure the following variables in **web/.env**:
+
+~~~env
+GOOGLE_GENERATIVE_AI_API_KEY="your-api-key"
+AI_MODEL="gemini-3.1-flash-lite"
+
+SMART_JOB_MATCHING_ENABLED="false"
+SPAM_FILTER_ENABLED="false"
+RECRUITMENT_FILTER_ENABLED="false"
+~~~
+
+| Variable                       | Purpose                           |
+| ------------------------------ | --------------------------------- |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Shared Google API key             |
+| `AI_MODEL`                     | Shared AI model for all features  |
+| `SMART_JOB_MATCHING_ENABLED`   | Enables Smart Job Matching        |
+| `SPAM_FILTER_ENABLED`          | Enables the Talent Spam Filter    |
+| `RECRUITMENT_FILTER_ENABLED`   | Enables the Recruitment Filter    |
+
+Set the respective feature flags to `"true"` to enable the AI features for testing.
+
+Use only fictional test data with the free API. Never commit the **.env** file or expose API keys.
+
 ## Run the documentation website
 
 The documentation is a separate Astro Starlight project inside the **docs** folder.
 
-1. Open a second terminal.
-2. Move to the documentation folder.
+1. Open a second terminal in the repository root.
+2. Navigate to the **docs** directory.
 3. Install its dependencies and start it:
 
 ~~~powershell
@@ -163,7 +210,10 @@ Open [http://localhost:4321](http://localhost:4321). Saved Markdown changes shou
 | Check an application | Dashboard → Requests Sent |
 | Post a job | Dashboard → Post a job → Enter details → Post job |
 | Find workers | Dashboard → Find talent → Select a profile |
-| Start a project | Talent profile → Start a project → Enter details → Create project |
+| Start a project | Talent profile → Create a project → Enter details → Create project |
 | Open projects | Dashboard → Current Projects |
 | Read messages | Dashboard → Messages → Select a conversation |
+| Find matching jobs | Dashboard → See my matches → Jobs for you |
+| Filter spam profiles | Find talent → AI Spam Filter |
+| Review documented applicant skills | My Listings → Select a job → AI Recruitment Filter |
 | Log out | Dashboard → Account menu → Log out |

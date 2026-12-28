@@ -25,7 +25,7 @@ The server prevents:
 
 Open **Dashboard → Messages** or select **View all messages** from the message panel. Job and project chats, and other conversations with at least one message, are listed next to the open chat, newest first. On phones, the list and the chat are separate screens.
 
-Each row shows the other person's name, the latest message, and a dot when that message is unread. The list refreshes every 5 seconds.
+Each row shows the other person's name or the job or project title, the latest message, and a dot when that message is unread. The list refreshes every 5 seconds while visible.
 
 ## Send a message
 
@@ -33,9 +33,9 @@ Each row shows the other person's name, the latest message, and a dot when that 
 2. Type in the **Write a message...** box.
 3. Press **Enter** or select the send button. **Shift + Enter** starts a new line. On phones, Enter starts a new line and the button sends.
 
-The message appears immediately as **Sending...**, then **Sent**, then **Seen**. If it fails, select **Not sent. Try again**. The browser chooses the message identifier, so trying again cannot create a duplicate.
+The message appears immediately as **Sending...**, then **Sent**, and finally **Seen** or **Seen by everyone** when applicable. If it fails, select **Not sent. Try again**. The browser chooses the message identifier, so trying again cannot create a duplicate.
 
-Messages can be up to 2,000 characters. The server verifies that the sender is one of the two participants before saving a message.
+Messages can be up to 2,000 characters. The server verifies that the sender has access to the conversation before saving a message.
 
 ## Live updates
 
@@ -43,18 +43,19 @@ An open and visible chat asks the server for new messages every 3 seconds. It us
 
 ## Read state
 
-Each Message has an optional **readAt** date.
+- Direct conversations and job application chats use the optional **readAt** field on each Message.
+- Project group chats use **ConversationRead** to track the read state of each participant.
 
-While a chat is open and visible, messages from the other person are marked as read as they arrive. The sender then sees **Seen** below their latest message.
+While a chat is open and visible, incoming messages are marked as read. The sender sees **Seen** in one-to-one conversations or **Seen by everyone** when all other group participants have read the message.
 
 ## Conversation security
 
-The conversation detail query requires both:
+Access to conversations is restricted to:
 
-- The requested conversation identifier.
-- The current user to be either the conversation starter or receiver.
+- The starter and receiver of a direct conversation or job application chat.
+- The project owner and accepted members of a project group chat.
 
-If the user is not a participant, the page returns not found. The send action repeats this participant check before writing a message.
+If the user does not have access, the page returns not found. The send action and message synchronization endpoint repeat this access check.
 
 ## Current limitations
 
@@ -74,4 +75,5 @@ If the user is not a participant, the page returns not found. The send action re
 | web/src/components/messages/ChatWindow.tsx | Messages, sending, and live updates |
 | web/src/components/messages/MessageButton.tsx | Starts or reuses a conversation |
 | web/src/app/actions/messages.ts | Conversation creation and message sending |
+| web/src/lib/conversations.ts | Conversation access and participant authorization |
 | web/prisma/schema.prisma | Conversation and Message models |
